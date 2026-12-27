@@ -6,7 +6,11 @@ Built with **Vite**, **React 19**, **TypeScript**, and **Phaser 4**, featuring *
 
 ---
 
-## Core Features
+## Planned Features
+
+The current build is an early prototype. The features below are development
+goals, not yet available in the game. Its current state and priorities are
+tracked in the [development roadmap](./docs/development-roadmap.md).
 
 - **Bring Your Sketch to Life (Sketch Studio):** Draw your explorer directly in the browser or upload a photo of a paper drawing. Client-side image processing removes the paper background, trims the sprite, and turns it into a playable character.
 - **Starter Pack Included:** Ships with built-in hand-drawn characters and handcrafted escape-room levels so anyone can play immediately without drawing first.
@@ -26,6 +30,8 @@ Built with **Vite**, **React 19**, **TypeScript**, and **Phaser 4**, featuring *
 - **State & Persistence:** Zustand + `localStorage`
 - **Audio:** Howler.js
 - **Validation & Testing:** Zod, Vitest, Playwright
+
+The following is the target structure; not all directories and files exist yet.
 
 ```text
 sketchplorer/
@@ -62,6 +68,10 @@ sketchplorer/
 - **`uv`** (for Python asset scripts and the `nano-banana-pro-openrouter` image generation skill)
 - **VS Code** with **GitHub Copilot Pro+** and the **`phaser-docs` MCP server** configured.
 
+The project's `.mcp.json` configures `phaser-docs` using the official Phaser
+documentation MCP endpoint. Use the API version matching the installed Phaser
+release and verify that the server appears in the active Copilot session.
+
 ### 1. Bootstrap the Repository
 
 ```bash
@@ -76,13 +86,25 @@ pnpm dev
 
 The starter opens `ExploreScene`, a dark 1280×720 room with a mouse-controlled
 Phaser 4 cone light. The scene owns all per-frame rendering and input; React only
-owns the Phaser lifecycle, while the persistent Zustand store owns explicit game
-preferences.
+owns the Phaser lifecycle, while the persistent Zustand store owns the
+flashlight preference.
+
+See the prioritized implementation plan in
+[the development roadmap](./docs/development-roadmap.md).
 
 ### 3. Verify Everything (`pnpm verify`)
 
-Runs strict TypeScript checks, unit/schema tests, production build, and Playwright smoke tests (stops on first failure):
+Runs strict TypeScript checks, unit tests, production build, and Playwright smoke
+tests (stops on first failure):
 
 ```bash
+pnpm exec playwright install chromium
 pnpm verify
 ```
+
+The Chromium installation is needed once per Playwright browser version. On
+Linux CI, install its system dependencies with
+`pnpm exec playwright install --with-deps chromium`.
+The browser tests check WebGL rendering and the fixed-aspect canvas at desktop
+and mobile viewport sizes. The GitHub Actions workflow runs the same gate;
+its first remote run is still pending.

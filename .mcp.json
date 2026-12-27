@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "phaser-docs": {
+      "type": "http",
+      "url": "https://phaser.io/oss/docs/mcp",
+      "tools": ["*"]
+    }
+  }
+}
