@@ -7,8 +7,9 @@
 - Egy sötét `ExploreScene` egérrel irányítható kúpfénnyel.
 - Alap Zustand perzisztencia.
 - Működő strict TypeScript, Vitest, Vite build és Playwright füstteszt.
-- Nincs még mozgó játékos, pályaloadolás, ütközés, feladvány, HUD, hang vagy
-  valódi rajzolt tartalom.
+- Van billentyűzettel mozgatható játékos, szobahatár- és belső
+  akadályütközés; érintéses irányítás, pályabetöltés, feladvány, HUD, hang és
+  valódi rajzolt tartalom még nincs.
 
 ## Tervezett játékmenet
 
@@ -61,7 +62,11 @@ felelősségi körök összekeverednének.
 - [ ] A README-ban dokumentált, ténylegesen használt mappák létrehozása.
 - [x] Zod és Howler.js hozzáadása a deklarált technológiai stackhez.
 - [ ] Alap game-event bridge létrehozása Phaser és React/Zustand között.
+  A lámpabeállítás store → jelenet szinkronizálása elkészült és tesztelt;
+  a jelenet → store események még hátravannak.
 - [ ] Jelenetspecifikus hibák lokalizált megjelenítése.
+  A WebGL hiányát már lokalizált üzenet jelzi; a többi indulási és
+  jelenetspecifikus hiba kezelése még hátravan.
 - [x] Egységes Phaser WebGL használat, fix nézőtér és skálázási teszt.
 - [x] CI-alap előkészítése a `pnpm verify` futtatásához (GitHubon még nem
   ellenőrizve).
@@ -73,11 +78,13 @@ automatikusan futtatható, és az eseményhídot teszt bizonyítja.
 
 **Cél:** A jelenlegi álló lámpából valódi, irányítható top-down játék lesz.
 
-- [ ] `Explorer` játékos-entitás létrehozása.
+- [x] `Explorer` játékos-entitás létrehozása.
 - [ ] WASD/nyílbillentyű és érintéses mozgás.
-- [ ] Normalizált delta idő a mozgáshoz.
-- [ ] Arcade Physics és falütközések.
-- [ ] Zseblámpa a játékos pozíciójához kötése.
+  A billentyűzetes irányítás elkészült; az érintéses még hátravan.
+- [x] Időlépéstől független mozgás az Arcade Physics sebességével.
+- [x] Arcade Physics és szobahatár-ütközés.
+  A meglévő két téglalap és a kör alakú akadály is ütközik.
+- [x] Zseblámpa a játékos pozíciójához kötése.
 - [ ] Fénykúp forgatása az egér vagy érintés irányába.
 - [ ] Döntés a statikus vagy kamerával követett szobanézetről az első
   tesztpálya alapján.

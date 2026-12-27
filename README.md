@@ -84,10 +84,17 @@ pnpm install
 pnpm dev
 ```
 
-The starter opens `ExploreScene`, a dark 1280×720 room with a mouse-controlled
-Phaser 4 cone light. The scene owns all per-frame rendering and input; React only
-owns the Phaser lifecycle, while the persistent Zustand store owns the
-flashlight preference.
+The starter opens `ExploreScene`, a dark 1280×720 room. Move the explorer with
+WASD or the arrow keys and aim the flashlight with the mouse. Arcade Physics
+keeps the explorer within the room and prevents walking through the interior
+obstacles. Touch controls are not yet implemented. The scene owns all per-frame
+rendering and input; React only owns the Phaser lifecycle, while the persistent
+Zustand store owns the flashlight preference.
+The typed game bridge synchronizes that preference into the scene without a
+direct dependency on the store. Game-to-store events are still planned.
+If WebGL is unavailable, the game displays an error in Hungarian, German or
+English according to browser language preferences. Other startup and scene
+errors, and an in-game language selector, are not yet handled.
 
 See the prioritized implementation plan in
 [the development roadmap](./docs/development-roadmap.md).
@@ -105,6 +112,7 @@ pnpm verify
 The Chromium installation is needed once per Playwright browser version. On
 Linux CI, install its system dependencies with
 `pnpm exec playwright install --with-deps chromium`.
-The browser tests check WebGL rendering and the fixed-aspect canvas at desktop
-and mobile viewport sizes. The GitHub Actions workflow runs the same gate;
-its first remote run is still pending.
+The browser tests check WebGL rendering and its unavailable error, the persisted
+flashlight setting, and the fixed-aspect canvas at desktop and mobile viewport
+sizes. The GitHub Actions workflow runs the same gate; its first remote run is
+still pending.

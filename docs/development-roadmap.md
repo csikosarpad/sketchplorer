@@ -7,8 +7,9 @@
 - One dark `ExploreScene` with a mouse-controlled cone light.
 - Basic Zustand persistence.
 - Working strict TypeScript, Vitest, Vite build, and Playwright smoke test.
-- No controllable player, level loading, collisions, puzzles, HUD, audio, or
-  finished hand-drawn content yet.
+- A keyboard-controlled player, room-boundary and interior obstacle collisions;
+  no touch controls, level loading, puzzles, HUD, audio, or finished hand-drawn
+  content yet.
 
 ## Planned Gameplay
 
@@ -56,7 +57,11 @@ implementation are undecided.
 - [ ] Create the directories documented in the README as they become needed.
 - [x] Add Zod and Howler.js to the declared stack.
 - [ ] Add a game-event bridge between Phaser and React/Zustand.
+  Store-to-scene flashlight synchronization is implemented and tested;
+  scene-to-store events remain to be added.
 - [ ] Add localized display of scene-level errors.
+  WebGL unavailability now has a localized message; other startup and
+  scene-specific errors remain to be handled.
 - [x] Add a fixed-viewport and Phaser WebGL configuration test.
 - [x] Prepare CI to run `pnpm verify` (not yet verified on GitHub).
 
@@ -67,11 +72,13 @@ automatically, and the bridge is covered by a test.
 
 **Goal:** Turn the stationary light into a real top-down game.
 
-- [ ] Add the `Explorer` player entity.
+- [x] Add the `Explorer` player entity.
 - [ ] Add WASD, arrow-key, and touch movement.
-- [ ] Use normalized delta time for movement.
-- [ ] Add Arcade Physics and wall collisions.
-- [ ] Anchor the flashlight to the player.
+  Keyboard controls are implemented; touch controls remain.
+- [x] Use time-step-independent Arcade Physics velocity for movement.
+- [x] Add Arcade Physics and room-boundary collisions.
+  Both rectangular obstacles and the circular obstacle are also collidable.
+- [x] Anchor the flashlight to the player.
 - [ ] Rotate the cone toward mouse or touch input.
 - [ ] Decide camera-follow versus static-room behavior with a first test room.
 - [ ] Add pause and restart.

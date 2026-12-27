@@ -4,3 +4,4 @@ export type {
   GameViewport,
   Point2D,
 } from './game';
+export type { GameBridge } from './gameBridge';

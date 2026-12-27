@@ -12,15 +12,25 @@
 - Függőségek telepítése: `pnpm install`.
 - Fejlesztői szerver indítása: `pnpm dev`.
 - Az 1280×720-as kezdő szobát a `src/game/scenes/ExploreScene.ts` tartalmazza.
-  A Phaser 4 fénykúpja az egér irányát követi; nincs képkockánkénti React-frissítés.
+  A játékos WASD-vel vagy a nyilakkal mozog, a fénykúp az egér irányát követi.
+  Az Arcade Physics a szoba határain belül tartja a játékost, és megakadályozza
+  az áthaladást a belső akadályokon. Érintéses irányítás még nincs. Nincs
+  képkockánkénti React-frissítés.
 - A `src/components/PhaserCanvas.tsx` a Phaser-játék életciklusát kezeli.
 - A mentett lámpabeállítás a `src/store/gameStore.ts` állományban található.
+- A típusos játékhíd a lámpabeállítást továbbítja a jelenetnek közvetlen
+  store-függőség nélkül. A játékból a store felé irányuló események még tervben
+  vannak.
+- Ha a WebGL nem érhető el, a játék a böngésző nyelvi beállítása alapján
+  magyar, német vagy angol hibát jelenít meg. A többi indulási és jelenethiba
+  kezelése, valamint a játékon belüli nyelvválasztó még hátravan.
 - Az ellenőrzés előtt a Chromium telepítése szükséges a
   `pnpm exec playwright install chromium` paranccsal, majd a teljes minőségi
   kapu a `pnpm verify` paranccsal indítható. Linuxos CI-környezetben a
   `pnpm exec playwright install --with-deps chromium` a rendszerfüggőségeket
   is telepíti.
-- A böngészős teszt ellenőrzi a WebGL-megjelenítést és a vászon méretezését
+- A böngészős tesztek ellenőrzik a WebGL-megjelenítést és a hiányára adott
+  hibajelzést, a mentett lámpabeállítás hatását és a vászon méretezését
   asztali és mobil nézetekben. A GitHub Actions ugyanezt a minőségi kaput
   futtatja; az első távoli futtatás még hátravan.
 

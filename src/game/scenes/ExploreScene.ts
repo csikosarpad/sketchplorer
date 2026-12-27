@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 
-import { useGameStore } from '../../store/gameStore';
-import type { FlashlightConfiguration, GameViewport } from '../../types';
+import type { FlashlightConfiguration, GameBridge, GameViewport } from '../../types';
+import { Explorer } from '../entities/Explorer';
 
 const VIEWPORT: GameViewport = {
   width: 1280,
@@ -19,13 +19,19 @@ const FLASHLIGHT: FlashlightConfiguration = {
 
 const LIGHT_FLICKER_RATE = 4.8;
 const LIGHT_FLICKER_DEPTH = 0.025;
+const ROOM_OBSTACLES = [
+  { x: 160, y: 128, width: 220, height: 72 },
+  { x: 860, y: 470, width: 260, height: 78 },
+];
+const ROUND_OBSTACLE = { x: 934, y: 178, radius: 46 };
 
 export class ExploreScene extends Phaser.Scene {
+  private explorer: Explorer | undefined;
   private flashlight: Phaser.GameObjects.Light | undefined;
   private elapsedSeconds = 0;
-  private unsubscribeStore: (() => void) | undefined;
+  private unsubscribeBridge: (() => void) | undefined;
 
-  public constructor() {
+  public constructor(private readonly bridge: GameBridge) {
     super('ExploreScene');
   }
 
@@ -33,8 +39,10 @@ export class ExploreScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(0x020309);
     this.lights.enable().setAmbientColor(0x030409);
 
-    this.createRoom();
-    this.createExplorerMarker();
+    this.physics.world.setBounds(46, 46, VIEWPORT.width - 92, VIEWPORT.height - 92);
+    const explorer = new Explorer(this, FLASHLIGHT.origin.x, FLASHLIGHT.origin.y);
+    this.explorer = explorer;
+    this.createRoom(explorer);
 
     this.flashlight = this.lights.addConeLight(
       FLASHLIGHT.origin.x,
@@ -47,29 +55,28 @@ export class ExploreScene extends Phaser.Scene {
       FLASHLIGHT.outerAngle,
     );
 
-    let flashlightEnabled = useGameStore.getState().flashlightEnabled;
-    this.flashlight.setVisible(flashlightEnabled);
-    this.unsubscribeStore = useGameStore.subscribe((state) => {
-      if (state.flashlightEnabled === flashlightEnabled) {
-        return;
-      }
-
-      flashlightEnabled = state.flashlightEnabled;
-      this.flashlight?.setVisible(flashlightEnabled);
+    this.unsubscribeBridge = this.bridge.subscribeFlashlight((enabled) => {
+      this.flashlight?.setVisible(enabled);
     });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
   }
 
   public update(_time: number, delta: number): void {
-    if (!this.flashlight || !this.flashlight.visible) {
+    if (!this.explorer || !this.flashlight) {
+      return;
+    }
+
+    this.explorer.update();
+    this.flashlight.setPosition(this.explorer.x, this.explorer.y);
+    if (!this.flashlight.visible) {
       return;
     }
 
     const pointer = this.input.activePointer;
     const rotation = Math.atan2(
-      pointer.worldY - FLASHLIGHT.origin.y,
-      pointer.worldX - FLASHLIGHT.origin.x,
+      pointer.worldY - this.explorer.y,
+      pointer.worldX - this.explorer.x,
     );
 
     this.elapsedSeconds += delta / 1000;
@@ -81,7 +88,7 @@ export class ExploreScene extends Phaser.Scene {
     );
   }
 
-  private createRoom(): void {
+  private createRoom(explorer: Explorer): void {
     const room = this.add.graphics();
     room
       .fillStyle(0x202936, 1)
@@ -98,31 +105,26 @@ export class ExploreScene extends Phaser.Scene {
       room.lineBetween(40, y, VIEWPORT.width - 40, y);
     }
 
-    room
-      .fillStyle(0x111720, 1)
-      .fillRect(160, 128, 220, 72)
-      .fillRect(860, 470, 260, 78)
-      .fillStyle(0x111720, 1)
-      .fillCircle(934, 178, 46)
-      .setLighting(true);
-  }
+    room.fillStyle(0x111720, 1);
+    for (const obstacle of ROOM_OBSTACLES) {
+      room.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+      const body = this.physics.add.staticBody(
+        obstacle.x, obstacle.y, obstacle.width, obstacle.height,
+      );
+      this.physics.add.collider(explorer.body, body);
+    }
 
-  private createExplorerMarker(): void {
-    this.add
-      .circle(
-        FLASHLIGHT.origin.x,
-        FLASHLIGHT.origin.y,
-        14,
-        0xd4b889,
-        1,
-      )
-      .setStrokeStyle(3, 0x05070b, 1)
-      .setDepth(2);
+    const { x, y, radius } = ROUND_OBSTACLE;
+    room.fillCircle(x, y, radius).setLighting(true);
+    const body = this.physics.add.staticBody(x - radius, y - radius);
+    body.setCircle(radius);
+    this.physics.add.collider(explorer.body, body);
   }
 
   private handleShutdown(): void {
-    this.unsubscribeStore?.();
-    this.unsubscribeStore = undefined;
+    this.unsubscribeBridge?.();
+    this.unsubscribeBridge = undefined;
     this.flashlight = undefined;
+    this.explorer = undefined;
   }
 }
