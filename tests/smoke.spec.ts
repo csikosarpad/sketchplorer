@@ -74,33 +74,36 @@ async function roomBrightness(
   page: Page,
   region: { x: number; y: number; width: number; height: number },
 ): Promise<number> {
-  const screenshot = await page.locator('canvas').screenshot();
+  return page.evaluate((region) => new Promise<number>((resolve, reject) => {
+    requestAnimationFrame(() => {
+      const source = document.querySelector('canvas');
+      if (!source) {
+        reject(new Error('Unable to locate the game canvas'));
+        return;
+      }
+      const canvas = new OffscreenCanvas(source.width, source.height);
+      const context = canvas.getContext('2d', { willReadFrequently: true });
 
-  return page.evaluate(async ({ base64Image, region }) => {
-    const image = await createImageBitmap(
-      await (await fetch(`data:image/png;base64,${base64Image}`)).blob(),
-    );
-    const canvas = new OffscreenCanvas(image.width, image.height);
-    const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) {
+        reject(new Error('Unable to inspect the canvas'));
+        return;
+      }
 
-    if (!context) {
-      throw new Error('Unable to inspect the canvas screenshot');
-    }
+      context.drawImage(source, 0, 0);
+      const x = Math.floor(source.width * region.x);
+      const y = Math.floor(source.height * region.y);
+      const width = Math.max(1, Math.floor(source.width * region.width));
+      const height = Math.max(1, Math.floor(source.height * region.height));
+      const { data } = context.getImageData(x, y, width, height);
+      let brightness = 0;
 
-    context.drawImage(image, 0, 0);
-    const x = Math.floor(image.width * region.x);
-    const y = Math.floor(image.height * region.y);
-    const width = Math.max(1, Math.floor(image.width * region.width));
-    const height = Math.max(1, Math.floor(image.height * region.height));
-    const { data } = context.getImageData(x, y, width, height);
-    let brightness = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        brightness += data[i] + data[i + 1] + data[i + 2];
+      }
 
-    for (let i = 0; i < data.length; i += 4) {
-      brightness += data[i] + data[i + 1] + data[i + 2];
-    }
-
-    return brightness / (width * height * 3);
-  }, { base64Image: screenshot.toString('base64'), region });
+      resolve(brightness / (width * height * 3));
+    });
+  }), region);
 }
 
 async function explorerPosition(page: Page): Promise<{ x: number; y: number } | null> {
@@ -165,22 +168,17 @@ async function moveExplorerTo(
   axis: 'x' | 'y',
   target: number,
 ): Promise<void> {
-  const position = await explorerPosition(page);
-  if (!position) throw new Error('Unable to find the explorer');
   const size = axis === 'x' ? 1280 : 720;
-  const direction = Math.sign(target - position[axis] * size);
-  if (Math.abs(target - position[axis] * size) < 12) return;
-  const key = axis === 'x' ? (direction > 0 ? 'd' : 'a') : (direction > 0 ? 's' : 'w');
-  await page.keyboard.down(key);
-  try {
-    await expect.poll(async () => {
-      const current = await explorerPosition(page);
-      return current ? (target - current[axis] * size) * direction : Infinity;
-    }, { timeout: 30000, intervals: [16] }).toBeLessThan(4);
-  } finally {
-    await page.keyboard.up(key);
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const position = await explorerPosition(page);
+    if (!position) throw new Error('Unable to find the explorer');
+    const distance = target - position[axis] * size;
+    if (Math.abs(distance) < 12) return;
+    const key = axis === 'x' ? (distance > 0 ? 'd' : 'a') : (distance > 0 ? 's' : 'w');
+    await page.keyboard.press(key, { delay: Math.min(200, Math.max(16, Math.abs(distance) * 4)) });
+    await settleMovement(page);
   }
-  await settleMovement(page);
+  throw new Error(`Unable to move the explorer to ${axis}=${target}`);
 }
 
 async function settleMovement(page: Page): Promise<void> {
