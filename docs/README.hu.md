@@ -46,7 +46,9 @@
 - A böngészős tesztek ellenőrzik a WebGL-megjelenítést és a hiányára adott
   hibajelzést, a mentett lámpabeállítás hatását és a vászon méretezését
   asztali és mobil nézetekben. A GitHub Actions ugyanezt a minőségi kaput
-  futtatja; az első távoli futtatás még hátravan.
+  futtatja push, pull request vagy kézi indítás esetén; az első távoli futtatás
+  még hátravan. Sikeres `main` push után az ellenőrzött `dist/` hét napig
+  letölthető `verified-frontend` artifactként. Automatikus élesítés nincs.
 
 ## Telepítés alkönyvtárba
 

@@ -130,7 +130,9 @@ Linux CI, install its system dependencies with
 The browser tests check WebGL rendering and its unavailable error, the persisted
 flashlight setting, and the fixed-aspect canvas at desktop and mobile viewport
 sizes. The GitHub Actions workflow runs the same gate; its first remote run is
-still pending.
+still pending. It runs on pushes, pull requests, or manual dispatch. After a
+successful push to `main`, it retains the verified `dist/` as the
+`verified-frontend` artifact for seven days. It does not deploy automatically.
 
 ### Deploying under a subdirectory
 
