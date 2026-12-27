@@ -10,6 +10,10 @@
   megfelelőt használd, és ellenőrizd, hogy a szerver elérhető-e az aktív
   Copilot-munkamenetben.
 - Függőségek telepítése: `pnpm install`.
+- A `package.json` `packageManager` értékének módosítása után futtasd a
+  `pnpm install --lockfile-only` parancsot, és commitold a frissített
+  `pnpm-lock.yaml` fájlt. A CI `pnpm install --frozen-lockfile` parancsa a
+  csomagkezelő metaadatainak összhangját is ellenőrzi.
 - Fejlesztői szerver indítása: `pnpm dev`.
 - Az 1280×720-as kezdő szobát a `src/game/scenes/ExploreScene.ts` tartalmazza.
   A tesztszoba labirintusszerű, a játékos ütközési sugara 9 px, sebessége

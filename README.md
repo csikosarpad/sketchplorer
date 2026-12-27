@@ -78,6 +78,11 @@ release and verify that the server appears in the active Copilot session.
 pnpm install
 ```
 
+After changing `packageManager` in `package.json`, run
+`pnpm install --lockfile-only` and commit the updated `pnpm-lock.yaml`.
+CI uses `pnpm install --frozen-lockfile` and requires the package-manager
+metadata to be synchronized too.
+
 ### 2. Run Locally
 
 ```bash
