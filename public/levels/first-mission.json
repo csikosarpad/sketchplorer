@@ -1,0 +1,46 @@
+{
+  "id": "first-mission",
+  "startRoomId": "entry",
+  "rooms": [
+    {
+      "id": "entry",
+      "spawn": { "x": 640, "y": 360 },
+      "walls": [
+        { "x": 1100, "y": 49, "width": 18, "height": 281 },
+        { "x": 1100, "y": 390, "width": 18, "height": 281 }
+      ],
+      "keys": [
+        { "id": "entry-key", "doorId": "passage", "position": { "x": 800, "y": 360 } }
+      ],
+      "doors": [
+        {
+          "id": "passage",
+          "x": 1100, "y": 330, "width": 18, "height": 60,
+          "targetRoomId": "hall",
+          "arrival": { "x": 220, "y": 360 },
+          "locked": true
+        }
+      ]
+    },
+    {
+      "id": "hall",
+      "spawn": { "x": 640, "y": 360 },
+      "walls": [
+        { "x": 162, "y": 49, "width": 18, "height": 281 },
+        { "x": 162, "y": 390, "width": 18, "height": 281 }
+      ],
+      "keys": [
+        { "id": "hall-key", "doorId": "passage", "position": { "x": 400, "y": 360 } }
+      ],
+      "doors": [
+        {
+          "id": "passage",
+          "x": 162, "y": 330, "width": 18, "height": 60,
+          "targetRoomId": "entry",
+          "arrival": { "x": 1040, "y": 360 },
+          "locked": true
+        }
+      ]
+    }
+  ]
+}

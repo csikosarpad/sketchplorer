@@ -9,8 +9,11 @@
 - Háromnyelvű szünet, folytatás és szobai újrakezdés.
 - Működő strict TypeScript, Vitest, Vite build és Playwright füstteszt.
 - Van billentyűzettel, egérkattintással és koppintással mozgatható játékos,
-  szobahatár- és belső akadályütközés, valamint alap szünet-HUD; pályabetöltés,
-  feladvány, hang és valódi rajzolt tartalom még nincs.
+  szobahatár- és belső akadályütközés, valamint alap szünet-HUD; feladvány,
+  hang és valódi rajzolt tartalom még nincs.
+- Külön indítható, validált JSON-ből betöltött két szobás bejárási prototípus:
+  kulcsfelvétel, egyszeri kulcselhasználás, közös nyitott ajtóállapot és visszatérés.
+  A tesztlabirintus megmaradt; ez még nem teljes küldetés.
 - A tesztszoba vékony válaszfalakból álló labirintus; a játékos ütközési
   sugara 9 px, sebessége 140 px/s, a fénykúp hatótávja 240 px.
 - Az alábbi új döntések még nem implementáltak: küldetésóra, teljes
@@ -55,7 +58,7 @@ a küldetést.
 A részletes, jóváhagyott szabályokat a [játékmeneti döntések](./gameplay-rules.hu.md)
 rögzítik.
 
-A [feladvány- és látványterv](../plan/docs/puzzle-design.md) a 6–8 s-os,
+A [feladvány- és látványterv](../plan/docs/gameplay-and-transitions.md) a 6–8 s-os,
 variálható intrót és a küldetésátmeneteket is részletezi. Az intro csak az első
 játékindításkor automatikus, átugorható és menüből újranézhető; megvalósítása
 a polírozási szakaszban következik, nem a több szobás alapciklus előtt.
@@ -119,15 +122,16 @@ megáll vagy kikerüli azt, falon nem tud áthaladni, és a lámpa követi.
 **Cél:** Egy rövid, több szobából álló pálya oda-vissza bejárható, és
 küldetésként befejezhető legyen.
 
-- [ ] Legalább két összekapcsolt szoba falakkal, akadályokkal és ajtókkal.
-- [ ] Kulcs megtalálása és hozzá tartozó zárt ajtó kinyitása a fenti szabály
+- [x] Legalább két összekapcsolt szoba falakkal, akadályokkal és ajtókkal.
+- [x] Kulcs megtalálása és hozzá tartozó zárt ajtó kinyitása a fenti szabály
   szerint.
-- [ ] Átlépés az ajtón és visszatérés; az ajtó, a kulcs és a szobák állapotának
+- [x] Átlépés az ajtón és visszatérés; az ajtó, a kulcs és a szobák állapotának
   megőrzése.
 - [ ] Felfedezett szobában megtalálható kapcsoló és szobavilágítás.
 - [ ] Egyszerű küldetéscélok és teljes vagy részleges befejezés a jóváhagyott
   feltételek szerint.
 - [ ] Imperatív `GameHud` a releváns célok és állapotok kijelzésével.
+  Szoba/leltár/nyitott ajtó és bejártság kijelzése elkészült; cél és óra még nincs.
 - [ ] Eredményképernyő, újrajátszás és visszatérés a menübe.
 - [ ] Közös küldetésóra és egyszer felvehető időbónuszok; lejárati kudarc.
 - [ ] Teljes szimuláció szüneteltetése szünetmenüben, háttérlapon, térképen
@@ -153,7 +157,9 @@ időlimit és a teljes mentés/visszaállítás tesztelt.
 **Cél:** A játéklogika elválik az első, kézzel szerkesztett pályától.
 
 - [ ] Közös Zod pályaséma létrehozása.
-- [ ] `public/levels/` bevezetése.
+  A bejárási szelet szobák/kulcsok/ajtók részhalmaz-sémája már működik;
+  a teljes küldetésséma még hátravan.
+- [x] `public/levels/` bevezetése.
 - [ ] Szobák, összekötött ajtók, kulcsok, kapcsolók, falak,
   játékos-kezdőpont és küldetéscélok JSON-reprezentációja.
 - [ ] Pozitív küldetésidő, pozitív időbónuszok és egyedi objektumhivatkozások.
@@ -162,6 +168,7 @@ időlimit és a teljes mentés/visszaállítás tesztelt.
 - [ ] A kapcsolatok és kulcs–ajtó hivatkozások, valamint a szobán belüli
   kulcsszabály validálása; a hibás vagy hiányzó hivatkozások jelzése.
 - [ ] `BootScene` és aszinkron pályabetöltés.
+  A szelet React-életciklusból, megszakítható kéréssel töltődik; BootScene még nincs.
 - [ ] Hibás pálya lokalizált, explicit kezelésével.
 - [ ] Sémával validált pályatesztek.
 - [ ] Az első pálya áthelyezése kódból JSON-be.
@@ -328,14 +335,14 @@ buildelhető és telepíthető; a fő játékút végponttól végpontig tesztel
 ## Játéktervezési döntések
 
 Az alapvető döntéseket a [játékmeneti szabályok](./gameplay-rules.hu.md)
-tartalmazzák. A részletes [feladványterv](../plan/docs/puzzle-design.md)
+tartalmazzák. A részletes [feladványterv](../plan/docs/gameplay-and-transitions.md)
 felsorolja a még nyitott finomhangolási és kezelési kérdéseket. A konkrét
 pályaidők, bónuszok és nézőpont-tűrések pályatervezési adatok; nem
 hallgatólagos, minden pályára érvényes konstansok.
 
 ## Következő konkrét lépés
 
-Következhet a **Sprint B** fokozatos megvalósítása: kétirányú szobakapcsolat,
-állapotmegőrzés és a jóváhagyott kulcs–ajtó szabályok, majd közös küldetésóra
+Folytatható a **Sprint B**: a kétirányú szobakapcsolat és kulcs/ajtó állapot
+első szelete elkészült. Következnek a szobakapcsolók/célok, közös küldetésóra
 és teljes mentés/visszaállítás, célzott tesztekkel. Ezután a 3. mérföldkő
 formalizálja a JSON-adatokat; fény/feladvány és filmszerű látvány később jön.

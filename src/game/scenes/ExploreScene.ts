@@ -6,6 +6,8 @@ import { FlashlightSystem } from '@/game/FlashlightSystem';
 import { GameHud } from '@/game/GameHud';
 import { RoomNavigator } from '@/game/navigation';
 import { ROOM_BOUNDS, ROOM_CIRCLES, ROOM_RECTANGLES } from '@/game/roomGeometry';
+import { Mission } from '@/game/Mission';
+import type { MissionDefinition } from '@/types/mission';
 
 const VIEWPORT: GameViewport = {
   width: 1280,
@@ -31,8 +33,16 @@ export class ExploreScene extends Phaser.Scene {
   private aimX = 0;
   private aimY = 0;
   private unsubscribeBridge: (() => void) | undefined;
+  private mission: Mission | undefined;
+  private roomGraphics: Phaser.GameObjects.Graphics | undefined;
+  private roomBodies: Phaser.Physics.Arcade.StaticBody[] = [];
+  private roomColliders: Phaser.Physics.Arcade.Collider[] = [];
 
-  public constructor(private readonly bridge: GameBridge, private readonly config: GameConfig) {
+  public constructor(
+    private readonly bridge: GameBridge,
+    private readonly config: GameConfig,
+    private readonly missionDefinition: MissionDefinition | null = null,
+  ) {
     super('ExploreScene');
   }
 
@@ -40,17 +50,12 @@ export class ExploreScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(0x020309);
     this.lights.enable().setAmbientColor(0x030409);
 
+    this.mission = this.missionDefinition ? new Mission(this.missionDefinition) : undefined;
     this.physics.world.setBounds(ROOM_BOUNDS.x, ROOM_BOUNDS.y, ROOM_BOUNDS.width, ROOM_BOUNDS.height);
-    const explorer = new Explorer(this, FLASHLIGHT.origin.x, FLASHLIGHT.origin.y);
+    const spawn = this.mission?.room.spawn ?? FLASHLIGHT.origin;
+    const explorer = new Explorer(this, spawn.x, spawn.y);
     this.explorer = explorer;
     this.createRoom(explorer);
-    if (this.config.pointerMovement === 'pathfinding') {
-      this.navigator = new RoomNavigator({
-        bounds: ROOM_BOUNDS,
-        rectangles: ROOM_RECTANGLES,
-        circles: ROOM_CIRCLES,
-      }, EXPLORER_RADIUS);
-    }
     this.physicsWorld = this.physics.world;
     this.physicsWorld.on(Phaser.Physics.Arcade.Events.WORLD_BOUNDS, this.handleWorldBounds, this);
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.handlePointerDown, this);
@@ -66,7 +71,8 @@ export class ExploreScene extends Phaser.Scene {
     if (!parent) {
       throw new Error('Unable to attach the game HUD');
     }
-    this.hud = new GameHud(parent, this.togglePause, () => this.scene.restart());
+    this.hud = new GameHud(parent, this.togglePause, () => this.scene.restart(), !!this.mission);
+    this.updateMissionHud();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.handleShutdown, this);
   }
@@ -79,6 +85,7 @@ export class ExploreScene extends Phaser.Scene {
     if (this.explorer.update(delta)) {
       this.hud?.setNavigationError(false);
     }
+    this.updateMission();
     this.flashlight.update(
       this.explorer.x, this.explorer.y, this.aimX, this.aimY, delta,
     );
@@ -86,6 +93,7 @@ export class ExploreScene extends Phaser.Scene {
 
   private createRoom(explorer: Explorer): void {
     const room = this.add.graphics();
+    this.roomGraphics = room;
     room
       .fillStyle(0x202936, 1)
       .fillRect(40, 40, VIEWPORT.width - 80, VIEWPORT.height - 80)
@@ -102,25 +110,96 @@ export class ExploreScene extends Phaser.Scene {
     }
 
     room.fillStyle(0x455267, 1);
-    for (const obstacle of ROOM_RECTANGLES) {
+    const rectangles = this.mission
+      ? [...this.mission.room.walls, ...this.mission.room.doors
+        .filter((door) => !this.mission?.openDoors.has(door.id))]
+      : ROOM_RECTANGLES;
+    const circles = this.mission ? [] : ROOM_CIRCLES;
+    for (const obstacle of rectangles) {
       room.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
       const body = this.physics.add.staticBody(
         obstacle.x, obstacle.y, obstacle.width, obstacle.height,
       );
-      this.physics.add.collider(explorer.body, body, () => {
+      this.roomBodies.push(body);
+      this.roomColliders.push(this.physics.add.collider(explorer.body, body, () => {
         if (this.config.pointerMovement === 'stop-at-obstacle') explorer.stopAtObstacle(body);
-      });
+      }));
     }
 
-    for (const { x, y, radius } of ROOM_CIRCLES) {
+    for (const { x, y, radius } of circles) {
       room.fillCircle(x, y, radius);
       const body = this.physics.add.staticBody(x - radius, y - radius);
       body.setCircle(radius);
-      this.physics.add.collider(explorer.body, body, () => {
+      this.roomBodies.push(body);
+      this.roomColliders.push(this.physics.add.collider(explorer.body, body, () => {
         if (this.config.pointerMovement === 'stop-at-obstacle') explorer.stopAtObstacle(body);
-      });
+      }));
+    }
+    if (this.mission) {
+      for (const key of this.mission.room.keys) {
+        if (!this.mission.collectedKeys.has(key.id)) {
+          room.fillStyle(0xffdb42).fillCircle(key.position.x, key.position.y, 12);
+        }
+      }
+      for (const door of this.mission.room.doors) {
+        room.lineStyle(3, this.mission.openDoors.has(door.id) ? 0x49e2da : 0xff8760)
+          .strokeRect(door.x, door.y, door.width, door.height);
+      }
     }
     room.setLighting(true);
+    if (this.config.pointerMovement === 'pathfinding') {
+      const navigationRectangles = this.mission
+        ? [...this.mission.room.walls, ...this.mission.room.doors
+          .filter((door) => !this.mission?.canEnterDoor(door.id))]
+        : rectangles;
+      this.navigator = new RoomNavigator({
+        bounds: ROOM_BOUNDS, rectangles: navigationRectangles, circles,
+      }, EXPLORER_RADIUS);
+    }
+  }
+
+  private updateMission(): void {
+    const mission = this.mission;
+    const explorer = this.explorer;
+    if (!mission || !explorer) return;
+    let changed = false;
+    for (const key of mission.room.keys) {
+      if (!mission.collectedKeys.has(key.id)
+        && Math.hypot(explorer.x - key.position.x, explorer.y - key.position.y) <= EXPLORER_RADIUS + 12) {
+        changed = mission.collectKey(key.id) || changed;
+      }
+    }
+    for (const door of mission.room.doors) {
+      const nearestX = Phaser.Math.Clamp(explorer.x, door.x, door.x + door.width);
+      const nearestY = Phaser.Math.Clamp(explorer.y, door.y, door.y + door.height);
+      if (Math.hypot(explorer.x - nearestX, explorer.y - nearestY) <= EXPLORER_RADIUS + 1) {
+        const arrival = mission.enterDoor(door.id);
+        if (arrival) {
+          explorer.cancelPath();
+          explorer.body.reset(arrival.x, arrival.y);
+          this.input.keyboard?.resetKeys();
+          changed = true;
+          break;
+        }
+      }
+    }
+    if (changed) {
+      for (const collider of this.roomColliders) collider.destroy();
+      for (const body of this.roomBodies) body.destroy();
+      this.roomColliders = [];
+      this.roomBodies = [];
+      this.roomGraphics?.destroy();
+      this.createRoom(explorer);
+      this.hud?.setNavigationError(false);
+      this.updateMissionHud();
+    }
+  }
+
+  private updateMissionHud(): void {
+    if (this.mission) {
+      this.hud?.setMissionStatus(this.mission.roomNumber, this.mission.roomCount,
+        this.mission.visitedRooms.size, this.mission.inventory.size, this.mission.openDoors.size);
+    }
   }
 
   private handlePointerDown(pointer: Phaser.Input.Pointer): void {
@@ -174,6 +253,10 @@ export class ExploreScene extends Phaser.Scene {
     this.flashlight = undefined;
     this.explorer = undefined;
     this.navigator = undefined;
+    this.mission = undefined;
+    this.roomGraphics = undefined;
+    this.roomBodies = [];
+    this.roomColliders = [];
     this.paused = false;
   }
 

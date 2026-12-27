@@ -46,3 +46,29 @@ body,
   color: #f5f5f5;
   text-align: center;
 }
+
+.game-mode-controls {
+  position: absolute;
+  z-index: 3;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  max-width: calc(100% - 1rem);
+  color: #fff;
+  font-size: 0.75rem;
+
+  & p {
+    margin: 0 0 0.25rem;
+    padding: 0.25rem;
+    background: #111a28;
+  }
+
+  & button {
+    padding: 0.4rem;
+    color: #fff;
+    background: #111a28;
+    border: 1px solid #8794a8;
+    border-radius: 0.25rem;
+    font: inherit;
+    cursor: pointer;
+  }
+}

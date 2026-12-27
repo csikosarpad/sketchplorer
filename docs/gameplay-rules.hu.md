@@ -2,7 +2,7 @@
 
 [English version](./gameplay-rules.md)
 
-Ez a dokumentum rögzíti a **Sketchplorer** jóváhagyott játékmeneti szabályait, nem a jelenlegi prototípus funkciólistáját. A részletes [feladvány- és látványterv](../plan/docs/puzzle-design.md) ezekre épül; a még nyitott részleteket külön jelöli. A fokozatos megvalósítást a [fejlesztési ütemterv](./development-roadmap.hu.md) követi.
+Ez a dokumentum rögzíti a **Sketchplorer** jóváhagyott játékmeneti szabályait, nem a jelenlegi prototípus funkciólistáját. A részletes [feladvány- és látványterv](../plan/docs/gameplay-and-transitions.md) ezekre épül; a még nyitott részleteket külön jelöli. A fokozatos megvalósítást a [fejlesztési ütemterv](./development-roadmap.hu.md) követi.
 
 ---
 

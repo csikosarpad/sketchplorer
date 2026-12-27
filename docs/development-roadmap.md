@@ -9,8 +9,11 @@
 - Pause, resume, and room restart controls in three languages.
 - Working strict TypeScript, Vitest, Vite build, and Playwright smoke test.
 - A keyboard-, mouse-, and touch-controlled player, room-boundary and interior
-  obstacle collisions, and a basic pause HUD; no level loading, puzzles, audio,
+  obstacle collisions, and a basic pause HUD; no puzzles, audio,
   or finished hand-drawn content yet.
+- A separately launched, validated JSON two-room traversal prototype supports
+  key collection, single-use unlocking, shared open-door state, and backtracking.
+  The original maze remains available; this is not a complete mission yet.
 - The test room is a maze of thin partition walls; the player has a 9 px
   collision radius and 140 px/s movement speed, with a 240 px flashlight range.
 - Newly approved but not implemented: mission countdown, full save/restore,
@@ -50,7 +53,7 @@ the mission with a full or partial result.
 
 The detailed approved decisions are in the [gameplay rules](./gameplay-rules.md).
 
-The [puzzle and visual design](../plan/docs/puzzle-design.md) details the
+The [puzzle and visual design](../plan/docs/gameplay-and-transitions.md) details the
 6–8 s variable intro and mission transitions. The intro is automatic only on
 first game launch, skippable and replayable from the menu. Implementation
 belongs to polishing, not before the multi-room core loop.
@@ -112,13 +115,14 @@ mode, cannot pass through walls, and the flashlight follows.
 **Goal:** Explore a short multi-room level in both directions and finish its
 mission.
 
-- [ ] Build at least two connected rooms with walls, obstacles, and doors.
-- [ ] Find a key and unlock its matching door under the rule above.
-- [ ] Travel through the door and back, preserving door, key, and room state.
+- [x] Build at least two connected rooms with walls, obstacles, and doors.
+- [x] Find a key and unlock its matching door under the rule above.
+- [x] Travel through the door and back, preserving door, key, and room state.
 - [ ] Add a discoverable switch and lighting to an explored room.
 - [ ] Add simple mission objectives and full or partial completion using
   approved conditions.
 - [ ] Add an imperative `GameHud` with relevant objectives and status.
+  Room/inventory/open-door/visited counts exist; objectives and clock are pending.
 - [ ] Add a result screen, replay, and return-to-menu actions.
 - [ ] Add the shared mission countdown, single-use time bonuses, and timeout.
 - [ ] Freeze the entire simulation in pause menu, hidden tab, map, and
@@ -144,7 +148,9 @@ full save/restore are tested.
 **Goal:** Decouple gameplay from the first hand-authored level.
 
 - [ ] Add a shared Zod level schema.
-- [ ] Add `public/levels/`.
+  A rooms/keys/doors subset schema supports this slice; the full mission schema
+  remains to be built.
+- [x] Add `public/levels/`.
 - [ ] Represent rooms, connected doors, keys, switches, walls, player spawn,
   and mission objectives in JSON.
 - [ ] Add positive mission duration, positive time bonuses, and unique
@@ -154,6 +160,7 @@ full save/restore are tested.
 - [ ] Validate connections, key–door references, and the in-room key rule;
   report invalid or missing references.
 - [ ] Add `BootScene` and asynchronous level loading.
+  The slice loads through an abortable React lifecycle request; no BootScene yet.
 - [ ] Handle invalid levels explicitly with localized errors.
 - [ ] Test valid and invalid level schemas.
 - [ ] Move the first level from code into JSON.
@@ -321,13 +328,13 @@ project, and the main gameplay path is tested end to end.
 ## Design Decisions
 
 The core decisions are documented in the [gameplay rules](./gameplay-rules.md).
-The detailed [puzzle design](../plan/docs/puzzle-design.md) lists remaining
+The detailed [puzzle design](../plan/docs/gameplay-and-transitions.md) lists remaining
 tuning and control questions. Specific mission durations, bonuses, and
 viewpoint tolerances are level-design data, not implicit universal constants.
 
 ## Immediate Next Step
 
-Continue incrementally with **Sprint B**: two-way room connections, persistent
-room state, and the approved key and door rules, followed by the shared
+Continue **Sprint B**: the first two-way room/key/door slice is implemented.
+Room switches/objectives come next, followed by the shared
 mission countdown and full save/restore, with focused tests. Milestone 3 then
 formalizes JSON data; lighting/puzzles and cinematics follow later.

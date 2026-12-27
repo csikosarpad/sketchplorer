@@ -75,12 +75,27 @@ Az `@/` alias a forráskódban az `src/` mappára mutat, és a TypeScript, a Vit
 
 ## Fejlesztési ütemterv
 
+### Első több szobás szelet
+
+A **Küldetés indítása** gomb a validált
+[`public/levels/first-mission.json`](../public/levels/first-mission.json)
+pályát tölti be. Sétálj a sárga kulcshoz, majd a narancsszínű ajtóhoz:
+a megfelelő kulcs egyszer elfogy, az ajtó kinyílik, és átkerülsz a másik szobába.
+A nyitott kapcsolat oda-vissza járható, a kulcs nem jelenik meg újra.
+A HUD a szobát, bejárt szobák számát, leltári kulcsokat és nyitott ajtókat jelzi.
+
+Mindkét mozgásmód működik. A **Vissza a tesztszobába** eldobja ezt az ideiglenes
+küldetést; a következő indítás friss állapotú. Óra, mentés/újrapróbálás,
+szobakapcsolók, cél/eredmény, rejtett nyomok és filmszerű átmenetek még nincsenek.
+A tesztszobai Újrakezdés gomb a küldetésben rejtett, nem helyettesíti a későbbi
+jóváhagyott visszaállítási szabályt. Hibás/hiányzó pálya lokalizált hibát jelez.
+
 - [Magyar fejlesztési ütemterv](./development-roadmap.hu.md)
 - [English development roadmap](./development-roadmap.md)
 - [Játékmeneti szabályok](./gameplay-rules.hu.md)
-- [Feladvány- és látványterv](../plan/docs/puzzle-design.md)
+- [Feladvány- és látványterv](../plan/docs/gameplay-and-transitions.md)
 
-A jóváhagyott új terv még nem a prototípus funkciólistája: közös küldetésóra,
+A teljes jóváhagyott terv még nem a prototípus funkciólistája: közös küldetésóra,
 teljes mentés/visszaállítás, halvány környezeti emlékezet, fénykitakarás, két
 kézi fény és feladványok következnek az ütemterv szerint. A térkép `Tab`,
 a némítás `M`; tekercsek ismeretlen alaprajzokat is felfedhetnek.

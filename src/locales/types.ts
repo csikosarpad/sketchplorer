@@ -6,4 +6,10 @@ export interface Messages {
   readonly restart: string;
   readonly paused: string;
   readonly navigationUnavailable: string;
+  readonly startMission: string;
+  readonly testRoom: string;
+  readonly missionLoading: string;
+  readonly missionUnavailable: string;
+  readonly missionPrototype: string;
+  readonly missionStatus: string;
 }

@@ -27,7 +27,7 @@ tracked in the [development roadmap](./docs/development-roadmap.md).
 - **Puzzle & Cinematic Design:** Perspective runes, respawn/fatal traps, shadow
   gates, and torch heat interactions. A skippable first-launch intro and
   mission-ending cinematics support reduced motion. See the
-  [detailed design](./plan/docs/puzzle-design.md) for remaining open details.
+  [detailed design](./plan/docs/gameplay-and-transitions.md) for remaining open details.
 - **Custom Map Maker:** Build, validate, and export/import your own escape-room levels as JSON.
 - **Multilingual:** Full **Hungarian (`hu-HU`)**, **English (`en-US`)**, and **German (`de-DE`)** support with instant runtime switching.
 
@@ -124,6 +124,19 @@ direct dependency on the store. Game-to-store events are still planned.
 If WebGL is unavailable, the game displays an error in Hungarian, German or
 English according to browser language preferences. Other startup and scene
 errors, and an in-game language selector, are not yet handled.
+
+**First mission slice:** choose **Start mission** to load the validated
+[`public/levels/first-mission.json`](./public/levels/first-mission.json).
+The yellow circles are ordinary keys; approach one to collect it, then approach
+the orange door to consume its matching key and enter the next room. The opened
+connection stays open in both directions, and collected keys do not respawn.
+The HUD shows current/visited rooms, held keys, and opened connections.
+Both pointer-movement modes work here too. **Back to test room** discards this
+temporary mission and returns to the original maze; a later start begins fresh.
+Countdown, saving/retry, room switches, objectives/results, hidden-clue lighting,
+and cinematic transitions are not implemented in this slice. The mission hides
+the test-room Restart button rather than introducing a conflicting retry rule.
+Missing or invalid mission data displays a localized error, not a fallback room.
 
 See the prioritized implementation plan in
 [the development roadmap](./docs/development-roadmap.md).

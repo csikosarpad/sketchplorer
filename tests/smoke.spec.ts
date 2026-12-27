@@ -194,6 +194,72 @@ async function holdMovement(page: Page, key: string, duration: number): Promise<
   await settleMovement(page);
 }
 
+for (const pointerMovement of ['stop-at-obstacle', 'pathfinding']) {
+  test(`preserves mission keys and doors while backtracking (${pointerMovement})`, async ({ page }) => {
+    test.setTimeout(90000);
+    const errors = collectRuntimeErrors(page);
+    await page.route('**/game-config.json', (route) => route.fulfill({ json: { pointerMovement } }));
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Start mission', exact: true }).click();
+    const status = page.locator('.mission-status');
+    await expect(status).toHaveText('Room 1/2 · Visited: 1 · Keys: 0 · Open doors: 0');
+    await expect(page.getByRole('button', { name: 'Restart', exact: true })).toBeHidden();
+    await expect(page.getByText('Room traversal prototype', { exact: false })).toBeVisible();
+
+    // Approach the locked door above the key, then move down to its collision face.
+    await moveExplorerTo(page, 'y', 300);
+    await moveExplorerTo(page, 'x', 1075);
+    await moveExplorerTo(page, 'y', 360);
+    const canvas = page.locator('canvas');
+    const box = await canvas.boundingBox();
+    if (!box) throw new Error('Unable to locate mission canvas');
+    await page.mouse.click(box.x + box.width * 1110 / 1280, box.y + box.height / 2);
+    await page.waitForTimeout(700);
+    await expect(status).toContainText('Room 1/2');
+    const blocked = await explorerPosition(page);
+    expect(blocked).not.toBeNull();
+    expect((blocked?.x ?? 1) * 1280).toBeLessThan(1093);
+
+    await moveExplorerTo(page, 'x', 800);
+    await expect(status).toContainText('Keys: 1');
+    await moveExplorerTo(page, 'x', 1075);
+    await page.mouse.click(box.x + box.width * 1110 / 1280, box.y + box.height / 2);
+    await expect(status).toHaveText('Room 2/2 · Visited: 2 · Keys: 0 · Open doors: 1');
+    await expect.poll(async () => (await explorerPosition(page))?.x ?? 1)
+      .toBeLessThan(250 / 1280);
+    await page.mouse.click(box.x + box.width * 170 / 1280, box.y + box.height / 2);
+    await expect(status).toHaveText('Room 1/2 · Visited: 2 · Keys: 0 · Open doors: 1');
+    await moveExplorerTo(page, 'x', 800);
+    await expect(status).toContainText('Keys: 0');
+    await page.mouse.click(box.x + box.width * 1110 / 1280, box.y + box.height / 2);
+    await expect(status).toContainText('Room 2/2');
+    await page.getByRole('button', { name: 'Back to test room', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Restart', exact: true })).toBeVisible();
+    await expect.poll(async () => {
+      const position = await explorerPosition(page);
+      return position ? Math.hypot(position.x * 1280 - 640, position.y * 720 - 360) : Infinity;
+    }).toBeLessThan(1);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('reports missing and invalid mission data without silently using the test room', async ({ page }) => {
+  let invalid = false;
+  await page.route('**/levels/first-mission.json', (route) => invalid
+    ? route.fulfill({ json: { id: 'broken', rooms: [] } })
+    : route.fulfill({ status: 404 }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start mission', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Unable to load the mission.');
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back to test room', exact: true }).click();
+  await expect(page.locator('canvas')).toHaveCount(1);
+  invalid = true;
+  await page.getByRole('button', { name: 'Start mission', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Unable to load the mission.');
+  await expect(page.locator('canvas')).toHaveCount(0);
+});
+
 test('uses obstacle avoidance when configured and reloaded', async ({ page }) => {
   test.setTimeout(150000);
   const runtimeErrors = collectRuntimeErrors(page);

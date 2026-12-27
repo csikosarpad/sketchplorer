@@ -8,4 +8,10 @@ export const hu: Messages = {
   restart: 'Újrakezdés',
   paused: 'Szüneteltetve',
   navigationUnavailable: 'A célpont nem érhető el.',
+  startMission: 'Küldetés indítása',
+  testRoom: 'Vissza a tesztszobába',
+  missionLoading: 'Küldetés betöltése…',
+  missionUnavailable: 'Nem sikerült betölteni a küldetést. Ellenőrizd a pályafájlt, és próbáld újra.',
+  missionPrototype: 'Szobabejárási prototípus — visszaszámláló és mentés még nincs.',
+  missionStatus: 'Szoba {room}/{total} · Bejárt: {visited} · Kulcsok: {keys} · Nyitott ajtók: {doors}',
 };

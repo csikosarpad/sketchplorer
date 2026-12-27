@@ -2,7 +2,7 @@
 
 [Magyar változat](./gameplay-rules.hu.md)
 
-This document defines approved **Sketchplorer** gameplay, not the current prototype's feature set. The detailed [puzzle and visual design](../plan/docs/puzzle-design.md) follows these decisions and explicitly lists remaining open details. The [development roadmap](./development-roadmap.md) tracks incremental implementation.
+This document defines approved **Sketchplorer** gameplay, not the current prototype's feature set. The detailed [puzzle and visual design](../plan/docs/gameplay-and-transitions.md) follows these decisions and explicitly lists remaining open details. The [development roadmap](./development-roadmap.md) tracks incremental implementation.
 
 ---
 
