@@ -245,7 +245,7 @@ buildelhető és telepíthető; a fő játékút végponttól végpontig tesztel
 ### Sprint A — Játszható jelenet
 
 - [ ] 1. mérföldkő: Explorer, mozgás, ütközés.
-- [ ] Fénykúp leválasztása külön `FlashlightSystem` osztályba.
+- [x] Fénykúp leválasztása külön `FlashlightSystem` osztályba.
 - [ ] Pause/újraindítás.
 - [ ] Mozgási és ütközési egységtesztek.
 

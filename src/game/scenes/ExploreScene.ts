@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 
 import type { FlashlightConfiguration, GameBridge, GameViewport } from '../../types';
 import { EXPLORER_RADIUS, Explorer } from '../entities/Explorer';
+import { FlashlightSystem } from '../FlashlightSystem';
 import { GameHud } from '../GameHud';
 import { RoomNavigator } from '../navigation';
 import { ROOM_BOUNDS, ROOM_CIRCLES, ROOM_RECTANGLES } from '../roomGeometry';
@@ -20,16 +21,12 @@ const FLASHLIGHT: FlashlightConfiguration = {
   outerAngle: Phaser.Math.DegToRad(46),
 };
 
-const LIGHT_FLICKER_RATE = 4.8;
-const LIGHT_FLICKER_DEPTH = 0.025;
-
 export class ExploreScene extends Phaser.Scene {
   private explorer: Explorer | undefined;
-  private flashlight: Phaser.GameObjects.Light | undefined;
+  private flashlight: FlashlightSystem | undefined;
   private hud: GameHud | undefined;
   private navigator: RoomNavigator | undefined;
   private paused = false;
-  private elapsedSeconds = 0;
   private unsubscribeBridge: (() => void) | undefined;
 
   public constructor(private readonly bridge: GameBridge) {
@@ -51,19 +48,10 @@ export class ExploreScene extends Phaser.Scene {
     }, EXPLORER_RADIUS);
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.handlePointerDown, this);
 
-    this.flashlight = this.lights.addConeLight(
-      FLASHLIGHT.origin.x,
-      FLASHLIGHT.origin.y,
-      FLASHLIGHT.radius,
-      FLASHLIGHT.color,
-      FLASHLIGHT.intensity,
-      0,
-      FLASHLIGHT.innerAngle,
-      FLASHLIGHT.outerAngle,
-    );
+    this.flashlight = new FlashlightSystem(this.lights, FLASHLIGHT);
 
     this.unsubscribeBridge = this.bridge.subscribeFlashlight((enabled) => {
-      this.flashlight?.setVisible(enabled);
+      this.flashlight?.setEnabled(enabled);
     });
 
     const parent = this.game.canvas.parentElement;
@@ -83,23 +71,9 @@ export class ExploreScene extends Phaser.Scene {
     if (this.explorer.update(delta)) {
       this.hud?.setNavigationError(false);
     }
-    this.flashlight.setPosition(this.explorer.x, this.explorer.y);
-    if (!this.flashlight.visible) {
-      return;
-    }
-
     const pointer = this.input.activePointer;
-    const rotation = Math.atan2(
-      pointer.worldY - this.explorer.y,
-      pointer.worldX - this.explorer.x,
-    );
-
-    this.elapsedSeconds += delta / 1000;
-    this.flashlight.setConeRotation(rotation);
-    this.flashlight.setIntensity(
-      FLASHLIGHT.intensity +
-        Math.sin(this.elapsedSeconds * LIGHT_FLICKER_RATE) *
-          LIGHT_FLICKER_DEPTH,
+    this.flashlight.update(
+      this.explorer.x, this.explorer.y, pointer.worldX, pointer.worldY, delta,
     );
   }
 
@@ -167,7 +141,6 @@ export class ExploreScene extends Phaser.Scene {
     this.explorer = undefined;
     this.navigator = undefined;
     this.paused = false;
-    this.elapsedSeconds = 0;
   }
 
   private readonly togglePause = (): void => {

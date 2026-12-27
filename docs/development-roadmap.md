@@ -237,7 +237,7 @@ project, and the main gameplay path is tested end to end.
 ### Sprint A — Playable Scene
 
 - [ ] Milestone 1: Explorer, movement, and collisions.
-- [ ] Extract the cone into a `FlashlightSystem`.
+- [x] Extract the cone into a `FlashlightSystem`.
 - [ ] Add pause and restart.
 - [ ] Add movement and collision tests.
 

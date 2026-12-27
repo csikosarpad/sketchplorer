@@ -409,6 +409,36 @@ test('moves the flashlight with the explorer', async ({ page }) => {
   expect(runtimeErrors).toEqual([]);
 });
 
+test('aims the flashlight at the pointer after a room restart', async ({ page }) => {
+  const runtimeErrors = collectRuntimeErrors(page);
+  await page.goto('/');
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveCount(1);
+  await expect.poll(async () => (await explorerPosition(page))?.x ?? 0).toBeGreaterThan(0.49);
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Unable to locate the game canvas');
+
+  const left = { x: 0.33, y: 0.48, width: 0.04, height: 0.04 };
+  const right = { x: 0.63, y: 0.48, width: 0.04, height: 0.04 };
+  const aim = async (x: number) => {
+    await page.mouse.move(bounds.x + bounds.width * x, bounds.y + bounds.height * 0.5);
+  };
+  const expectAiming = async (lit: typeof left, unlit: typeof left) => {
+    await expect.poll(async () =>
+      (await roomBrightness(page, lit)) - (await roomBrightness(page, unlit)),
+    ).toBeGreaterThan(1);
+  };
+
+  await aim(0.1);
+  await expectAiming(left, right);
+  await aim(0.9);
+  await expectAiming(right, left);
+  await page.getByRole('button', { name: 'Restart', exact: true }).click();
+  await aim(0.1);
+  await expectAiming(left, right);
+  expect(runtimeErrors).toEqual([]);
+});
+
 test('applies the persisted flashlight setting to the scene', async ({ page }) => {
   const runtimeErrors = collectRuntimeErrors(page);
   await page.goto('/');
