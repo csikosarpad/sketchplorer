@@ -17,7 +17,7 @@ tracked in the [development roadmap](./docs/development-roadmap.md).
 - **Flashlight & Invisible Ink Mechanics:**
   - Real-time 2D dynamic lighting (`Phaser 4 Lighting`).
   - Secret runes, trap warnings, and map fragments appear only when illuminated by your light cone.
-  - Progressive fog-of-war minimap that fills in as you explore.
+  - A toggleable overview map showing visited rooms and unknown exits.
 - **Custom Map Maker:** Build, validate, and export/import your own escape-room levels as JSON.
 - **Multilingual:** Full **Hungarian (`hu-HU`)**, **English (`en-US`)**, and **German (`de-DE`)** support with instant runtime switching.
 
@@ -84,13 +84,15 @@ pnpm install
 pnpm dev
 ```
 
-The starter opens `ExploreScene`, a dark 1280×720 room. Move the explorer with
-WASD or the arrow keys, or click a destination with the left mouse button.
-Mouse navigation goes around the current room's obstacles; a click on a wall
-or obstacle selects a nearby safe point. A movement key cancels the route,
-and pausing preserves it. Aim the flashlight with the mouse. Arcade Physics
+The starter opens `ExploreScene`, a dark 1280×720 maze-like test room. The
+explorer has a 9 px collision radius and moves at 140 px/s; the flashlight's
+range is 240 px. Move the explorer with
+WASD or the arrow keys, or select a destination with a left mouse click or
+touch. Pointer navigation goes around the current room's obstacles; selecting
+a wall or obstacle chooses a nearby safe point. A movement key cancels the route,
+and pausing preserves it. Aim the flashlight with the mouse or touch. Arcade Physics
 keeps the explorer within the room and prevents walking through the interior
-obstacles. Touch controls are not yet implemented. The scene owns all per-frame
+obstacles. The scene owns all per-frame
 rendering and input; React only owns the Phaser lifecycle, while the persistent
 Zustand store owns the flashlight preference.
 Use the in-game Pause/Resume and Restart buttons to control the scene. Restart
@@ -105,6 +107,7 @@ errors, and an in-game language selector, are not yet handled.
 
 See the prioritized implementation plan in
 [the development roadmap](./docs/development-roadmap.md).
+The approved gameplay decisions are in [the gameplay rules](./docs/gameplay-rules.md).
 
 ### 3. Verify Everything (`pnpm verify`)
 

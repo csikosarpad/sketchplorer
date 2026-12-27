@@ -3,8 +3,9 @@ import Phaser from 'phaser';
 import type { Point2D } from '../../types';
 import { movementVelocity } from './movement';
 
-export const EXPLORER_RADIUS = 14;
-const SPEED = 220;
+export const EXPLORER_RADIUS = 9;
+const MARKER_RADIUS = 11;
+const SPEED = 140;
 const WAYPOINT_TOLERANCE = 4;
 
 export class Explorer {
@@ -23,8 +24,8 @@ export class Explorer {
   };
 
   public constructor(scene: Phaser.Scene, x: number, y: number) {
-    const marker = scene.add.circle(x, y, EXPLORER_RADIUS, 0xd4b889, 1)
-      .setStrokeStyle(3, 0x05070b, 1)
+    const marker = scene.add.circle(x, y, MARKER_RADIUS, 0xd4b889, 1)
+      .setStrokeStyle(2, 0x05070b, 1)
       .setDepth(2);
     scene.physics.add.existing(marker);
 
@@ -33,7 +34,8 @@ export class Explorer {
     }
 
     this.body = marker.body;
-    this.body.setCircle(EXPLORER_RADIUS).setCollideWorldBounds(true);
+    const offset = MARKER_RADIUS - EXPLORER_RADIUS;
+    this.body.setCircle(EXPLORER_RADIUS, offset, offset).setCollideWorldBounds(true);
 
     const keyboard = scene.input.keyboard;
     if (!keyboard) {

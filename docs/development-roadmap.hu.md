@@ -8,9 +8,11 @@
 - Alap Zustand perzisztencia.
 - Háromnyelvű szünet, folytatás és szobai újrakezdés.
 - Működő strict TypeScript, Vitest, Vite build és Playwright füstteszt.
-- Van billentyűzettel és egérkattintással mozgatható játékos, szobahatár- és belső
-  akadályütközés; érintéses irányítás, pályabetöltés, feladvány, HUD, hang és
-  valódi rajzolt tartalom még nincs.
+- Van billentyűzettel, egérkattintással és koppintással mozgatható játékos,
+  szobahatár- és belső akadályütközés, valamint alap szünet-HUD; pályabetöltés,
+  feladvány, hang és valódi rajzolt tartalom még nincs.
+- A tesztszoba vékony válaszfalakból álló labirintus; a játékos ütközési
+  sugara 9 px, sebessége 140 px/s, a fénykúp hatótávja 240 px.
 
 ## Tervezett játékmenet
 
@@ -28,16 +30,20 @@ a küldetést.
   léphet, és vissza is térhet a korábbiakba. A korábban bekövetkezett
   állapotváltozások szobaváltáskor megmaradnak.
 - **Szobavilágítás:** a felfedezett szobában megkereshető egy elhelyezett
-  kapcsoló, amellyel fényt lehet gyújtani. A rejtett nyomok interakciójára
+  opcionális kapcsoló, amellyel tartósan fényt lehet gyújtani. A rejtett nyomok interakciójára
   továbbra is az aktív fénykúp szabálya érvényes; a szobavilágítás ezt nem
   váltja ki automatikusan.
 - **Térkép:** a teljes pálya belső nyilvántartása tartalmazza a szobákat és
   kapcsolataikat, a felfedezettséget, valamint az ajtók nyitott vagy zárt
-  állapotát. A nagy térkép játékosnak megjelenített információiról még dönteni
-  kell. Egy lehetséges minitérkép csak felfedezett szobákat mutatna.
-- **Küldetés:** a befejezés lehet teljes vagy részleges; a célok, a két
-  eredmény pontos feltételei és a befejezés módja még tervezési döntést
-  igényelnek.
+  állapotát. A megnyitható áttekintő térkép csak a belépéssel felfedezett
+  szobákat és az ismeretlen szobák felé vezető átjárók jelölését mutatja.
+  Külön minitérkép nincs.
+- **Küldetés:** a főcél teljesítése és a kijárat elérése részleges eredményt
+  ad; az összes opcionális kincs, nyom és térképdarab begyűjtése teljes
+  eredményt tesz lehetővé.
+
+A részletes, jóváhagyott szabályokat a [játékmeneti döntések](./gameplay-rules.hu.md)
+rögzítik.
 
 Később egy rövid bevezető intró is készülhet; tartalma és megvalósítása még
 nincs meghatározva.
@@ -80,16 +86,14 @@ automatikusan futtatható, és az eseményhídot teszt bizonyítja.
 **Cél:** A jelenlegi álló lámpából valódi, irányítható top-down játék lesz.
 
 - [x] `Explorer` játékos-entitás létrehozása.
-- [ ] WASD/nyílbillentyű és érintéses mozgás.
-  A billentyűzetes irányítás elkészült; az érintéses még hátravan.
+- [x] WASD/nyílbillentyű és koppintásos mozgás.
 - [x] Egérkattintásos mozgás a jelenlegi szobában, akadálykerüléssel.
 - [x] Időlépéstől független mozgás az Arcade Physics sebességével.
 - [x] Arcade Physics és szobahatár-ütközés.
-  A meglévő két téglalap és a kör alakú akadály is ütközik.
+  A belső válaszfalak és a kör alakú akadály is ütközik.
 - [x] Zseblámpa a játékos pozíciójához kötése.
-- [ ] Fénykúp forgatása az egér vagy érintés irányába.
-- [ ] Döntés a statikus vagy kamerával követett szobanézetről az első
-  tesztpálya alapján.
+- [x] Fénykúp forgatása az egér vagy érintés irányába.
+- [x] Döntés a szobanézetről: statikus, teljes szobát mutató nézet.
 - [x] Pause és újrakezdés a jelenlegi szobában.
   Az újrakezdés a mentett lámpabeállítást megőrzi; későbbi küldetésállapot
   elvesztésének kezelését még meg kell tervezni.
@@ -143,13 +147,13 @@ küldetésként befejezhető legyen.
 - [ ] A szobák, ajtók, felfedezettség és kapcsolt világítás közös
   állapotmodellje a teljes pályához.
 - [ ] Nagy térkép megjelenítése a jóváhagyott felfedezési szabályok szerint.
-- [ ] Opcionális, csak a felfedezett szobákat megjelenítő minitérkép tervezése.
+- [ ] Az ismeretlen szomszédos szobák felé vezető átjárók jelölése.
 - [ ] A fel nem fedezett és felfedezett szobák, valamint az ismert ajtók
   állapotváltozásainak tesztje.
 - [ ] Titkos nyomok láthatósága és interakciója csak az aktív fénykúp alatt.
-- [ ] A fog of war és a felfedezés részletességének meghatározása.
-- [ ] Lámpaenergia, fogyasztás és újratöltés megvalósítása csak a szabályok
-  jóváhagyása után.
+- [ ] A térképen belépéskor felfedezettként jelölt szobák megjelenítése.
+- [ ] Opcionális lámpaenergia, fogyasztás és újratöltés csak későbbi
+  játékmódban és jóváhagyott részletszabályokkal; az alapjátékban nincs fogyás.
 
 **Kész, ha:** a bejárás és a visszatérés során a térkép és a szobák állapotai
 konzisztensek, és a rejtett nyomok nem válnak interaktívvá a fénykúpon kívül.
@@ -246,8 +250,8 @@ buildelhető és telepíthető; a fő játékút végponttól végpontig tesztel
 
 - [ ] 1. mérföldkő: Explorer, mozgás, ütközés.
 - [x] Fénykúp leválasztása külön `FlashlightSystem` osztályba.
-- [ ] Pause/újraindítás.
-- [ ] Mozgási és ütközési egységtesztek.
+- [x] Pause/újraindítás.
+- [x] Mozgási egységtesztek és böngészős ütközési tesztek.
 
 ### Sprint B — Végigjátszható ciklus
 
@@ -265,36 +269,13 @@ buildelhető és telepíthető; a fő játékút végponttól végpontig tesztel
 - [ ] `BootScene` és validációs hibák.
 - [ ] Pályabetöltési, kapcsolati és kulcs–ajtó tesztek.
 
-## Döntést igénylő játéktervezési pontok
+## Játéktervezési döntések
 
-Ezeket nem érdemes a terv előtt néma alapértékként eldönteni:
-
-1. Mitől számít egy szoba felfedezettnek: belépéstől, megvilágítástól vagy
-   más feltételtől?
-2. Mit mutasson a nagy térkép a még fel nem fedezett szobákból és azok
-   ajtóállapotából? Szükséges-e külön minitérkép?
-3. Milyen célok és befejezési feltételek különböztetik meg a teljes és a
-   részleges küldetéseredményt?
-4. A kulcs fogyjon-e használatkor, használható-e több ajtóhoz, és az ajtók
-   visszazárhatók-e?
-5. A kapcsoló minden szobában kötelező-e, kikapcsolható-e, és a világítás
-   meddig marad bekapcsolva?
-6. Statikus vagy kamerával követett szobanézet legyen?
-7. Fogyjon-e a lámpa energiája, és ha igen, hogyan tölthető újra?
-8. A nyom begyűjtésre vagy megvilágításra aktiválódjon?
-9. Az egyéni pályák először csak helyiek legyenek, vagy import/export is kell?
-10. Mekkora ütközési alakzatot kapjon a saját rajz?
+Az alapvető döntéseket a [játékmeneti szabályok](./gameplay-rules.hu.md)
+tartalmazzák. A konkrét pályatartalom és a későbbi opcionális
+energiafogyasztás részletei továbbra is tervezést igényelnek.
 
 ## Következő konkrét lépés
 
-A legfontosabb következő implementáció a **Sprint A első fele**:
-
-1. `Explorer` entitás.
-2. Falakkal és későbbi ajtókapcsolatoknak helyet adó egyszerű szoba.
-3. WASD/nyílbillentyűs mozgás.
-4. A fénykúp játékoshoz kapcsolása.
-5. Ütközési és mozgási tesztek.
-
-Ez a lehető legkisebb olyan lépés, amelyből a sárga pontból valóban
-felfedezőjáték lesz, miközben még nem kell pályaszerkesztőt vagy képfeldolgozást
-bevezetni.
+Következhet a **Sprint B** fokozatos megvalósítása: kétirányú szobakapcsolat,
+állapotmegőrzés és a jóváhagyott kulcs–ajtó szabályok, célzott tesztekkel.

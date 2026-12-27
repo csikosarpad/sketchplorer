@@ -16,7 +16,7 @@
 - **Világítás és Fog of War:**
   - A pályák sötétben indulnak. Csak a játékos zseblámpájának/fáklyájának fényköre és a felfedezett fényforrások világítják meg a környezetet (`setLighting(true)` és egységesített Phaser 4 maszkok/szűrők).
   - **Láthatatlan tinta és nyomok:** A titkos szimbólumok, csapdák és térképdarabok csak akkor válnak láthatóvá és interaktívvá, ha rájuk esik az aktív fénykúp.
-  - **Dinamikus minitérkép:** A felfedezett területek fokozatosan rajzolódnak ki a játékos térképén, amerre a fénykör áthalad.
+  - **Térkép:** Egyetlen megnyitható áttekintő térkép mutatja a belépéssel felfedezett szobákat és az ismeretlen szobák felé vezető átjárók jelölését; külön minitérkép nincs. A részletes szabályokat lásd a [játékmeneti döntésekben](../docs/gameplay-rules.hu.md).
 - **Kézzel rajzolt eszközök (Sketch Studio):**
   - Támogasd mind a beépített alapkaraktereket/pályákat, mind a játékosok saját rajzait (böngészős rajzpad vagy befotózott papírrajz feltöltése).
   - A feltöltött rajzokat kliensoldalon dolgozd fel (fehér háttér eltávolítása, körbevágás, opcionális kivágott papír-kontúr, fáklya rögzítési pont), és tiszta, átlátszó PNG textúraként add át a Phaser textúrakezelőjének.

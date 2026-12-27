@@ -15,7 +15,7 @@
 - **Lighting & Fog of War:**
   - Levels start in darkness. Only the player's flashlight/torch cone and discovered light checkpoints illuminate the scene (`setLighting(true)` and unified Phaser 4 masks/filters).
   - **Invisible Ink & Clues:** Secret symbols, traps, and map fragments must remain hidden until intersected by the player's active light cone.
-  - **Dynamic Minimap:** Reveal explored areas on the player's map progressively as the light cone sweeps over the level.
+  - **Map:** A single toggleable overview map shows rooms discovered by entering them and marks passages to unknown rooms; there is no separate minimap. See the [gameplay decisions](../docs/gameplay-rules.md) for the detailed rules.
 - **Hand-Drawn Asset Pipeline (Sketch Studio):**
   - Support both built-in starter characters/levels and user-created drawings (via browser canvas or uploaded paper photos).
   - Process uploaded sketches client-side (background removal / dematting, bounding-box trimming, optional paper-cutout outline, and torch anchor point) into clean transparent PNG textures before passing them into Phaser's texture manager.

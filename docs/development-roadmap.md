@@ -8,9 +8,11 @@
 - Basic Zustand persistence.
 - Pause, resume, and room restart controls in three languages.
 - Working strict TypeScript, Vitest, Vite build, and Playwright smoke test.
-- A keyboard- and mouse-controlled player, room-boundary and interior obstacle collisions;
-  no touch controls, level loading, puzzles, HUD, audio, or finished hand-drawn
-  content yet.
+- A keyboard-, mouse-, and touch-controlled player, room-boundary and interior
+  obstacle collisions, and a basic pause HUD; no level loading, puzzles, audio,
+  or finished hand-drawn content yet.
+- The test room is a maze of thin partition walls; the player has a 9 px
+  collision radius and 140 px/s movement speed, with a 240 px flashlight range.
 
 ## Planned Gameplay
 
@@ -25,15 +27,18 @@ the mission with a full or partial result.
 - **Room transitions:** the player can enter the next room through an opened
   connection and return to earlier rooms. Changes already made are preserved
   across transitions.
-- **Room lighting:** a switch can be found in an explored room to turn on its
-  lighting. Hidden clues remain subject to the active-cone interaction rule;
+- **Room lighting:** an optional switch can turn on lasting room lighting.
+  Hidden clues remain subject to the active-cone interaction rule;
   room lighting does not automatically replace it.
 - **Map:** the internal representation records every room and connection,
-  discovery status, and whether doors are open or closed. What the player sees
-  on the full map still needs a decision. A possible minimap would show only
-  discovered rooms.
-- **Mission:** completion can be full or partial; objectives, exact result
-  conditions, and how the mission ends remain design decisions.
+  discovery status, and whether doors are open or closed. The toggleable
+  overview shows rooms discovered by entering them and marks passages toward
+  unknown rooms. There is no separate minimap.
+- **Mission:** completing the main objective and reaching the exit yields a
+  partial result; collecting all optional treasures, clues, and map fragments
+  enables a full result.
+
+The detailed approved decisions are in the [gameplay rules](./gameplay-rules.md).
 
 A short introductory sequence is planned for later; its content and
 implementation are undecided.
@@ -74,15 +79,14 @@ automatically, and the bridge is covered by a test.
 **Goal:** Turn the stationary light into a real top-down game.
 
 - [x] Add the `Explorer` player entity.
-- [ ] Add WASD, arrow-key, and touch movement.
-  Keyboard controls are implemented; touch controls remain.
+- [x] Add WASD, arrow-key, and tap-to-move controls.
 - [x] Add click-to-move with obstacle avoidance in the current room.
 - [x] Use time-step-independent Arcade Physics velocity for movement.
 - [x] Add Arcade Physics and room-boundary collisions.
-  Both rectangular obstacles and the circular obstacle are also collidable.
+  The interior partition walls and circular obstacle are also collidable.
 - [x] Anchor the flashlight to the player.
-- [ ] Rotate the cone toward mouse or touch input.
-- [ ] Decide camera-follow versus static-room behavior with a first test room.
+- [x] Rotate the cone toward mouse or touch input.
+- [x] Decide the room view: static, showing the entire room.
 - [x] Add pause and restart for the current room.
   Restart preserves the saved flashlight preference; handling loss of future
   mission progress still needs to be designed.
@@ -134,12 +138,12 @@ enters gameplay through silent defaults or an uncaught crash.
 - [ ] Add a shared level-wide state model for rooms, doors, discovery, and
   switched lighting.
 - [ ] Display the full map according to approved discovery rules.
-- [ ] Design an optional minimap showing only discovered rooms.
+- [ ] Mark passages leading toward unknown adjacent rooms.
 - [ ] Test undiscovered and discovered rooms and changes to known door states.
 - [ ] Restrict hidden clue visibility and interaction to the active light cone.
-- [ ] Define fog-of-war and exploration detail.
-- [ ] Implement flashlight energy, drain, and recharging only after their rules
-  are approved.
+- [ ] Display rooms as discovered on the map when entered.
+- [ ] Consider flashlight energy, drain, and recharging only for a later
+  optional mode with approved detailed rules; standard gameplay has no drain.
 
 **Done when:** map and room states remain consistent during exploration and
 return visits, and hidden clues are not interactive outside the cone.
@@ -238,8 +242,8 @@ project, and the main gameplay path is tested end to end.
 
 - [ ] Milestone 1: Explorer, movement, and collisions.
 - [x] Extract the cone into a `FlashlightSystem`.
-- [ ] Add pause and restart.
-- [ ] Add movement and collision tests.
+- [x] Add pause and restart.
+- [x] Add movement unit tests and browser collision tests.
 
 ### Sprint B — Complete Loop
 
@@ -256,34 +260,13 @@ project, and the main gameplay path is tested end to end.
 - [ ] Add `BootScene` and validation errors.
 - [ ] Add loading, connection, and key–door tests.
 
-## Design Decisions Required
+## Design Decisions
 
-These should not be accepted as silent defaults:
-
-1. What makes a room discovered: entry, illumination, or another condition?
-2. What should the full map reveal about undiscovered rooms and their doors?
-   Is a separate minimap needed?
-3. Which objectives and end conditions distinguish full from partial mission
-   completion?
-4. Are keys consumed on use, can they open multiple doors, and can doors be
-   locked again?
-5. Is a switch mandatory in every room, can it be switched off, and how long
-   does its lighting remain active?
-6. Should rooms use a static or camera-following view?
-7. Does flashlight energy drain, and if so, how is it replenished?
-8. Does a clue activate on collection or illumination?
-9. Do custom levels start as local-only content, or include import/export?
-10. What collision bounds should uploaded drawings receive?
+The core decisions are documented in the [gameplay rules](./gameplay-rules.md).
+Individual level content and the details of any later optional energy drain
+still need design work.
 
 ## Immediate Next Step
 
-The recommended implementation is the **first half of Sprint A**:
-
-1. `Explorer` entity.
-2. A simple room with walls and space for future door connections.
-3. WASD and arrow-key movement.
-4. Player-anchored flashlight cone.
-5. Movement and collision tests.
-
-This is the smallest step that turns the yellow dot into an actual exploration
-game without prematurely introducing a map editor or image processing.
+Continue incrementally with **Sprint B**: two-way room connections, persistent
+room state, and the approved key and door rules, with focused tests.

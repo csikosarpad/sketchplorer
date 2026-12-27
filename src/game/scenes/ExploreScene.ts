@@ -14,11 +14,11 @@ const VIEWPORT: GameViewport = {
 
 const FLASHLIGHT: FlashlightConfiguration = {
   origin: { x: VIEWPORT.width / 2, y: VIEWPORT.height / 2 },
-  radius: 560,
+  radius: 240,
   color: 0xfff1c4,
   intensity: 1.65,
   innerAngle: Phaser.Math.DegToRad(26),
-  outerAngle: Phaser.Math.DegToRad(46),
+  outerAngle: Phaser.Math.DegToRad(45),
 };
 
 export class ExploreScene extends Phaser.Scene {
@@ -27,6 +27,8 @@ export class ExploreScene extends Phaser.Scene {
   private hud: GameHud | undefined;
   private navigator: RoomNavigator | undefined;
   private paused = false;
+  private aimX = 0;
+  private aimY = 0;
   private unsubscribeBridge: (() => void) | undefined;
 
   public constructor(private readonly bridge: GameBridge) {
@@ -47,6 +49,7 @@ export class ExploreScene extends Phaser.Scene {
       circles: ROOM_CIRCLES,
     }, EXPLORER_RADIUS);
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.handlePointerDown, this);
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, this.handlePointerMove, this);
 
     this.flashlight = new FlashlightSystem(this.lights, FLASHLIGHT);
 
@@ -71,9 +74,8 @@ export class ExploreScene extends Phaser.Scene {
     if (this.explorer.update(delta)) {
       this.hud?.setNavigationError(false);
     }
-    const pointer = this.input.activePointer;
     this.flashlight.update(
-      this.explorer.x, this.explorer.y, pointer.worldX, pointer.worldY, delta,
+      this.explorer.x, this.explorer.y, this.aimX, this.aimY, delta,
     );
   }
 
@@ -82,7 +84,7 @@ export class ExploreScene extends Phaser.Scene {
     room
       .fillStyle(0x202936, 1)
       .fillRect(40, 40, VIEWPORT.width - 80, VIEWPORT.height - 80)
-      .lineStyle(12, 0x3a4556, 1)
+      .lineStyle(18, 0x3a4556, 1)
       .strokeRect(40, 40, VIEWPORT.width - 80, VIEWPORT.height - 80)
       .lineStyle(3, 0x59677b, 0.55);
 
@@ -94,7 +96,7 @@ export class ExploreScene extends Phaser.Scene {
       room.lineBetween(40, y, VIEWPORT.width - 40, y);
     }
 
-    room.fillStyle(0x111720, 1);
+    room.fillStyle(0x455267, 1);
     for (const obstacle of ROOM_RECTANGLES) {
       room.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
       const body = this.physics.add.staticBody(
@@ -113,10 +115,10 @@ export class ExploreScene extends Phaser.Scene {
   }
 
   private handlePointerDown(pointer: Phaser.Input.Pointer): void {
-    if (pointer.wasTouch || pointer.button !== 0 || !this.explorer || !this.navigator) {
+    this.updateAim(pointer);
+    if ((!pointer.wasTouch && pointer.button !== 0) || !this.explorer || !this.navigator) {
       return;
     }
-    pointer.updateWorldPoint(this.cameras.main);
     const path = this.navigator.findPath(
       { x: this.explorer.x, y: this.explorer.y },
       { x: pointer.worldX, y: pointer.worldY },
@@ -129,10 +131,23 @@ export class ExploreScene extends Phaser.Scene {
     this.hud?.setNavigationError(path === null);
   }
 
+  private handlePointerMove(pointer: Phaser.Input.Pointer): void {
+    if (pointer.event.target === this.game.canvas) {
+      this.updateAim(pointer);
+    }
+  }
+
+  private updateAim(pointer: Phaser.Input.Pointer): void {
+    pointer.updateWorldPoint(this.cameras.main);
+    this.aimX = pointer.worldX;
+    this.aimY = pointer.worldY;
+  }
+
   private handleShutdown(): void {
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.handleShutdown, this);
     this.input.off(Phaser.Input.Events.POINTER_DOWN, this.handlePointerDown, this);
+    this.input.off(Phaser.Input.Events.POINTER_MOVE, this.handlePointerMove, this);
     this.unsubscribeBridge?.();
     this.unsubscribeBridge = undefined;
     this.hud?.destroy();

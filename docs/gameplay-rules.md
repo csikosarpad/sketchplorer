@@ -57,7 +57,7 @@ A level run can conclude with two distinct outcomes:
 
 ## 6. Custom Sketches and Collision Rules (Sketch Studio)
 
-- **Uniform Physical Hitbox:** Regardless of the pixel shape of a player-drawn or uploaded character, collision detection uses a **fixed-radius circle** (`r = 14 px` in virtual coordinates).
+- **Uniform Physical Hitbox:** Regardless of the pixel shape of a player-drawn or uploaded character, collision detection uses a **fixed-radius circle** (`r = 9 px` in virtual coordinates).
 - **Visual Scaling:** Uploaded drawings automatically scale to fit this bounding size so visual style never alters movement speed or passage clearance.
 - **Level Sharing:** Custom levels are stored locally (`localStorage`) and can be shared via standard **JSON export/import**.
 
@@ -76,4 +76,4 @@ A level run can conclude with two distinct outcomes:
 | **7. Light Energy** | Infinite by default (no drain); optional future expansion. |
 | **8. Hidden Clues** | Visible and interactable only inside the active light cone. |
 | **9. Custom Levels** | Local storage + JSON file export/import. |
-| **10. Custom Sketch Hitbox** | Fixed-radius circle (`r = 14 px`), independent of drawing shape. |
+| **10. Custom Sketch Hitbox** | Fixed-radius circle (`r = 9 px`), independent of drawing shape. |

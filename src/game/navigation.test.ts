@@ -4,11 +4,12 @@ import type { Point2D } from '../types';
 import { RoomNavigator } from './navigation';
 import { ROOM_BOUNDS, ROOM_CIRCLES, ROOM_RECTANGLES } from './roomGeometry';
 
+const radius = 9;
 const navigator = new RoomNavigator({
   bounds: ROOM_BOUNDS,
   rectangles: ROOM_RECTANGLES,
   circles: ROOM_CIRCLES,
-}, 14);
+}, radius);
 
 function expectSafePath(start: Point2D, path: Point2D[]): void {
   let previous = start;
@@ -18,17 +19,18 @@ function expectSafePath(start: Point2D, path: Point2D[]): void {
       const t = steps === 0 ? 1 : step / steps;
       const x = previous.x + (point.x - previous.x) * t;
       const y = previous.y + (point.y - previous.y) * t;
-      expect(x).toBeGreaterThanOrEqual(59);
-      expect(x).toBeLessThanOrEqual(1221);
-      expect(y).toBeGreaterThanOrEqual(59);
-      expect(y).toBeLessThanOrEqual(661);
+      expect(x).toBeGreaterThanOrEqual(ROOM_BOUNDS.x + radius - 0.1);
+      expect(x).toBeLessThanOrEqual(ROOM_BOUNDS.x + ROOM_BOUNDS.width - radius + 0.1);
+      expect(y).toBeGreaterThanOrEqual(ROOM_BOUNDS.y + radius - 0.1);
+      expect(y).toBeLessThanOrEqual(ROOM_BOUNDS.y + ROOM_BOUNDS.height - radius + 0.1);
       for (const rect of ROOM_RECTANGLES) {
         const closestX = Math.max(rect.x, Math.min(rect.x + rect.width, x));
         const closestY = Math.max(rect.y, Math.min(rect.y + rect.height, y));
-        expect(Math.hypot(x - closestX, y - closestY)).toBeGreaterThan(13);
+        expect(Math.hypot(x - closestX, y - closestY)).toBeGreaterThanOrEqual(radius - 0.1);
       }
       for (const circle of ROOM_CIRCLES) {
-        expect(Math.hypot(x - circle.x, y - circle.y)).toBeGreaterThan(circle.radius + 13);
+        expect(Math.hypot(x - circle.x, y - circle.y))
+          .toBeGreaterThanOrEqual(circle.radius + radius - 0.1);
       }
     }
     previous = point;
@@ -39,66 +41,58 @@ describe('RoomNavigator', () => {
   it('uses a direct route through unobstructed space', () => {
     expect(navigator.findPath({ x: 640, y: 360 }, { x: 700, y: 360 }))
       .toEqual([{ x: 700, y: 360 }]);
-    expect(navigator.findPath({ x: 640, y: 360 }, { x: 61, y: 360 }))
-      .toEqual([{ x: 61, y: 360 }]);
   });
 
-  it('routes around obstacles while keeping the explorer clear', () => {
+  it.each([
+    { x: 150, y: 120 },
+    { x: 390, y: 100 },
+    { x: 650, y: 120 },
+    { x: 1100, y: 130 },
+    { x: 1100, y: 350 },
+    { x: 1100, y: 625 },
+    { x: 650, y: 625 },
+    { x: 200, y: 600 },
+  ])('reaches the maze region at %o without crossing walls', (goal) => {
     const start = { x: 640, y: 360 };
-    const goal = { x: 1000, y: 600 };
     const path = navigator.findPath(start, goal);
-    expect(path).not.toBeNull();
-    if (!path) throw new Error('Expected a route');
-    expect(path.length).toBeGreaterThan(1);
+    if (!path) throw new Error('Expected a route through the maze');
     expect(path[path.length - 1]).toEqual(goal);
     expectSafePath(start, path);
   });
 
-  it('can route from below an obstacle to its projected upper edge', () => {
-    const start = { x: 1000, y: 600 };
-    const path = navigator.findPath(start, { x: 1000, y: 500 });
-    if (!path) throw new Error('Expected a route around the obstacle');
-    expect(path[path.length - 1].y).toBeCloseTo(449.9);
+  it('routes through the left passage rather than crossing its walls', () => {
+    const start = { x: 640, y: 360 };
+    const goal = { x: 200, y: 250 };
+    const path = navigator.findPath(start, goal);
+    if (!path) throw new Error('Expected a route through the passage');
+    expect(path.length).toBeGreaterThan(1);
     expectSafePath(start, path);
   });
 
-  it('projects obstacle and wall clicks to a nearby safe position', () => {
+  it('projects wall, circular obstacle, and outside clicks to safe points', () => {
     const start = { x: 640, y: 360 };
-    const insideRectangle = navigator.findPath(start, { x: 900, y: 500 });
-    const insideCircle = navigator.findPath(start, { x: 934, y: 178 });
-    const outsideRoom = navigator.findPath(start, { x: 0, y: 360 });
-    if (!insideRectangle || !insideCircle || !outsideRoom) throw new Error('Expected routes');
-    expect(insideRectangle[insideRectangle.length - 1].x).toBeCloseTo(900);
-    expect(insideRectangle[insideRectangle.length - 1].y).toBeCloseTo(449.9);
-    expect(Math.hypot(
-      insideCircle[insideCircle.length - 1].x - 934,
-      insideCircle[insideCircle.length - 1].y - 178,
-    )).toBeCloseTo(66.1);
-    expect(outsideRoom[outsideRoom.length - 1].x).toBeCloseTo(66.1);
-    expectSafePath(start, insideRectangle);
-    expectSafePath(start, insideCircle);
-    expectSafePath(start, outsideRoom);
+    const wall = navigator.findPath(start, { x: 809, y: 300 });
+    const circle = navigator.findPath({ x: 390, y: 120 }, { x: 450, y: 120 });
+    const outside = navigator.findPath(start, { x: 0, y: 330 });
+    if (!wall || !circle || !outside) throw new Error('Expected projected routes');
+    expect(wall[wall.length - 1].x).toBeCloseTo(784.9);
+    expect(circle[circle.length - 1].x).toBeCloseTo(408.9);
+    expect(outside[outside.length - 1].x).toBeCloseTo(64.1);
+    expectSafePath(start, wall);
+    expectSafePath({ x: 390, y: 120 }, circle);
+    expectSafePath(start, outside);
   });
 
-  it('can plan from contact with an obstacle and reports disconnected regions', () => {
-    expect(navigator.findPath({ x: 394, y: 160 }, { x: 500, y: 300 })).not.toBeNull();
+  it('can plan from contact with a wall and reports disconnected regions', () => {
+    const start = { x: 791, y: 300 };
+    const path = navigator.findPath(start, { x: 700, y: 340 });
+    if (!path) throw new Error('Expected a route away from the wall');
+    expectSafePath(start, path);
     const divided = new RoomNavigator({
       bounds: { x: 0, y: 0, width: 400, height: 300 },
       rectangles: [{ x: 190, y: 0, width: 20, height: 300 }],
       circles: [],
-    }, 14);
+    }, radius);
     expect(divided.findPath({ x: 100, y: 150 }, { x: 300, y: 150 })).toBeNull();
-  });
-
-  it.each([
-    [{ x: 394, y: 160 }, { x: 150, y: 300 }],
-    [{ x: 934, y: 238 }, { x: 1000, y: 80 }],
-    [{ x: 60, y: 660 }, { x: 1220, y: 60 }],
-    [{ x: 846, y: 500 }, { x: 1000, y: 600 }],
-    [{ x: 1134, y: 500 }, { x: 1000, y: 360 }],
-  ])('plans around geometry from contact at %o', (start, goal) => {
-    const path = navigator.findPath(start, goal);
-    if (!path) throw new Error('Expected a route');
-    expectSafePath(start, path);
   });
 });

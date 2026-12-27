@@ -57,7 +57,7 @@ A pálya befejezése kétféle eredménnyel zárulhat:
 
 ## 6. Saját rajzok és ütközési szabályok (Sketch Studio)
 
-- **Egységes fizikai ütközőtest (Hitbox):** A játékos által rajzolt vagy feltöltött karakter képpontjaitól függetlenül az ütközésvizsgálat minden karakter esetében egy **fix sugarú körrel** (`r = 14 px` a virtuális térben) történik.
+- **Egységes fizikai ütközőtest (Hitbox):** A játékos által rajzolt vagy feltöltött karakter képpontjaitól függetlenül az ütközésvizsgálat minden karakter esetében egy **fix sugarú körrel** (`r = 9 px` a virtuális térben) történik.
 - **Vizuális illesztés:** A feltöltött rajz automatikusan ehhez a befoglaló mérethez skálázódik, így a játékos grafikai stílusa nem befolyásolja a mozgási sebességet vagy a falréseken való áthaladást.
 - **Pályamegosztás:** Az egyéni pályák helyben (`localStorage`) tárolódnak, és szabványos **JSON export/import** formátumban megoszthatók más játékosokkal.
 
@@ -76,4 +76,4 @@ A pálya befejezése kétféle eredménnyel zárulhat:
 | **7. Lámpaenergia** | Alapértelmezetten végtelen (nem fogy); későbbi opcionális bővítés. |
 | **8. Rejtett nyomok** | Csak az aktív fénykúpban láthatók és aktiválhatók/begyűjthetők. |
 | **9. Egyéni pályák** | Helyi mentés + JSON fájl export/import. |
-| **10. Saját rajz hitboxa** | Fix sugarú kör (`r = 14 px`), függetlenül a rajz alakjától. |
+| **10. Saját rajz hitboxa** | Fix sugarú kör (`r = 9 px`), függetlenül a rajz alakjától. |

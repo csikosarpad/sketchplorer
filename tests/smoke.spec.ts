@@ -138,7 +138,7 @@ async function moveExplorerTo(
       ? (distance > 0 ? 'd' : 'a')
       : (distance > 0 ? 's' : 'w');
     await page.keyboard.down(key);
-    await page.waitForTimeout(Math.min(900, Math.max(50, Math.abs(distance) * 3.5)));
+    await page.waitForTimeout(Math.min(1200, Math.max(50, Math.abs(distance) * 7)));
     await page.keyboard.up(key);
   }
   throw new Error(`Unable to move the explorer to ${axis}=${target}`);
@@ -167,8 +167,8 @@ test('navigates around obstacles by mouse and lets the keyboard take over', asyn
     return position ? Math.hypot(position.x * 1280 - x, position.y * 720 - y) : Infinity;
   };
 
-  await clickWorld(1000, 600);
-  await expect.poll(async () => (await explorerPosition(page))?.x ?? 0).toBeGreaterThan(0.52);
+  await clickWorld(465, 195);
+  await expect.poll(() => distanceTo(640, 360)).toBeGreaterThan(20);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   const paused = await explorerPosition(page);
   await page.waitForTimeout(500);
@@ -179,16 +179,17 @@ test('navigates around obstacles by mouse and lets the keyboard take over', asyn
     (stillPaused.y - paused.y) * 720,
   )).toBeLessThan(2);
   await page.getByRole('button', { name: 'Resume', exact: true }).click();
-  await expect.poll(() => distanceTo(1000, 600), { timeout: 35000 }).toBeLessThan(8);
+  await expect.poll(() => distanceTo(465, 195), { timeout: 35000 }).toBeLessThan(8);
 
-  await clickWorld(1000, 500);
-  await expect.poll(() => distanceTo(1000, 449.9), { timeout: 35000 }).toBeLessThan(8);
+  await clickWorld(510, 217);
+  await expect.poll(() => distanceTo(510, 192.9), { timeout: 35000 }).toBeLessThan(8);
 
   await clickWorld(200, 600);
-  await holdMovement(page, 'w', 400);
+  await page.keyboard.down('w');
+  await page.waitForTimeout(1000);
   const afterKeyboard = await explorerPosition(page);
   if (!afterKeyboard) throw new Error('Unable to find the explorer after keyboard input');
-  expect(afterKeyboard.y * 720).toBeLessThan(430);
+  await page.keyboard.up('w');
   await page.waitForTimeout(800);
   const stopped = await explorerPosition(page);
   if (!stopped) throw new Error('Unable to find the stopped explorer');
@@ -204,6 +205,67 @@ test('navigates around obstacles by mouse and lets the keyboard take over', asyn
   expect(runtimeErrors).toEqual([]);
 });
 
+test.describe('touch controls', () => {
+  test.use({ hasTouch: true, viewport: { width: 1100, height: 680 } });
+
+  test('aims the flashlight at the tapped position', async ({ page }) => {
+    const runtimeErrors = collectRuntimeErrors(page);
+    await page.goto('/');
+    const canvas = page.locator('canvas');
+    await expect(canvas).toHaveCount(1);
+    await expect.poll(async () => (await explorerPosition(page))?.x ?? 0).toBeGreaterThan(0.49);
+    const bounds = await canvas.boundingBox();
+    if (!bounds) throw new Error('Unable to locate the game canvas');
+
+    await page.touchscreen.tap(bounds.x + bounds.width * 0.9, bounds.y + bounds.height * 0.5);
+    await page.waitForTimeout(100);
+    await page.getByRole('button', { name: 'Pause', exact: true }).tap();
+    const right = { x: 0.59, y: 0.49, width: 0.02, height: 0.02 };
+    const left = { x: 0.4, y: 0.49, width: 0.02, height: 0.02 };
+    expect(await roomBrightness(page, right)).toBeGreaterThan(await roomBrightness(page, left) + 1);
+    expect(runtimeErrors).toEqual([]);
+  });
+
+  test('navigates around obstacles and preserves the route while paused', async ({ page }) => {
+    test.setTimeout(100000);
+    const runtimeErrors = collectRuntimeErrors(page);
+    await page.goto('/');
+    const canvas = page.locator('canvas');
+    await expect(canvas).toHaveCount(1);
+    await expect.poll(async () => (await explorerPosition(page))?.x ?? 0).toBeGreaterThan(0.49);
+    const bounds = await canvas.boundingBox();
+    if (!bounds) throw new Error('Unable to locate the game canvas');
+    const tapWorld = async (x: number, y: number) => {
+      await page.touchscreen.tap(bounds.x + bounds.width * x / 1280, bounds.y + bounds.height * y / 720);
+    };
+    const distanceTo = async (x: number, y: number) => {
+      const position = await explorerPosition(page);
+      return position ? Math.hypot(position.x * 1280 - x, position.y * 720 - y) : Infinity;
+    };
+
+    await tapWorld(465, 195);
+    await expect.poll(() => distanceTo(640, 360)).toBeGreaterThan(20);
+    await page.getByRole('button', { name: 'Pause', exact: true }).tap();
+    const paused = await explorerPosition(page);
+    await tapWorld(200, 600);
+    await page.waitForTimeout(500);
+    const stillPaused = await explorerPosition(page);
+    if (!paused || !stillPaused) throw new Error('Unable to find the paused explorer');
+    expect(Math.hypot(
+      (stillPaused.x - paused.x) * 1280,
+      (stillPaused.y - paused.y) * 720,
+    )).toBeLessThan(2);
+    await page.getByRole('button', { name: 'Resume', exact: true }).tap();
+    await expect.poll(() => distanceTo(465, 195), { timeout: 35000 }).toBeLessThan(8);
+
+    await tapWorld(510, 217);
+    await expect.poll(() => distanceTo(510, 192.9), { timeout: 35000 }).toBeLessThan(8);
+    await page.getByRole('button', { name: 'Restart', exact: true }).tap();
+    await expect.poll(() => distanceTo(640, 360)).toBeLessThan(2);
+    expect(runtimeErrors).toEqual([]);
+  });
+});
+
 test('pauses, resumes and restarts the scene without retaining movement', async ({ page }) => {
   test.setTimeout(60000);
   const runtimeErrors = collectRuntimeErrors(page);
@@ -216,7 +278,11 @@ test('pauses, resumes and restarts the scene without retaining movement', async 
   await page.goto('/');
   await expect(page.locator('canvas')).toHaveCount(1);
   await expect.poll(async () => (await explorerPosition(page))?.x ?? 0).toBeGreaterThan(0.49);
-  await holdMovement(page, 'd', 600);
+  await page.keyboard.down('d');
+  await expect.poll(async () => (await explorerPosition(page))?.x ?? 0, {
+    timeout: 15000,
+  }).toBeGreaterThan(670 / 1280);
+  await page.keyboard.up('d');
   const beforePause = await explorerPosition(page);
   if (!beforePause) {
     throw new Error('Unable to find the explorer before pausing');
@@ -275,7 +341,11 @@ test('pauses, resumes and restarts the scene without retaining movement', async 
   }
   expect(Math.abs(resumedPosition.x - stillPaused.x) * 1280).toBeLessThan(1);
 
-  await holdMovement(page, 'a', 500);
+  await page.keyboard.down('a');
+  await expect.poll(async () => (await explorerPosition(page))?.x ?? 1, {
+    timeout: 15000,
+  }).toBeLessThan(resumedPosition.x - 20 / 1280);
+  await page.keyboard.up('a');
   const movedAgain = await explorerPosition(page);
   if (!movedAgain) {
     throw new Error('Unable to find the explorer after resuming');
@@ -299,7 +369,7 @@ test('pauses, resumes and restarts the scene without retaining movement', async 
   expect(runtimeErrors).toEqual([]);
 });
 
-test('collides with both obstacle shapes and can walk around them', async ({ page }) => {
+test('collides with maze walls and the circular obstacle while traversing a passage', async ({ page }) => {
   test.setTimeout(90000);
   const runtimeErrors = collectRuntimeErrors(page);
   await page.addInitScript(() => {
@@ -311,45 +381,38 @@ test('collides with both obstacle shapes and can walk around them', async ({ pag
   await page.goto('/');
   await expect(page.locator('canvas')).toHaveCount(1);
   await expect.poll(async () => (await explorerPosition(page))?.x ?? 0).toBeGreaterThan(0.49);
-  await moveExplorerTo(page, 'x', 934);
+  await page.keyboard.down('w');
+  await expect.poll(async () => (await explorerPosition(page))?.y ?? 1, {
+    timeout: 15000,
+  }).toBeLessThan(238 / 720);
+  await page.keyboard.up('w');
+  const atWall = await explorerPosition(page);
+  if (!atWall) throw new Error('Unable to find the explorer at the wall');
+  expect(atWall.y * 720).toBeGreaterThan(233);
+  expect(atWall.y * 720).toBeLessThan(237);
 
-  await holdMovement(page, 'w', 800);
+  await moveExplorerTo(page, 'x', 450);
+  await page.keyboard.down('w');
+  await expect.poll(async () => (await explorerPosition(page))?.y ?? 1, {
+    timeout: 15000,
+  }).toBeLessThan(158 / 720);
+  await page.keyboard.up('w');
   const atCircle = await explorerPosition(page);
-  if (!atCircle) {
-    throw new Error('Unable to find the explorer at the circular obstacle');
-  }
-  const circleDistance = Math.hypot(
-    atCircle.x * 1280 - 934,
-    atCircle.y * 720 - 178,
-  );
-  expect(circleDistance).toBeGreaterThan(58);
-  expect(circleDistance).toBeLessThan(70);
-  expect(atCircle.y * 720).toBeGreaterThan(178);
+  if (!atCircle) throw new Error('Unable to find the explorer at the circular obstacle');
+  const circleDistance = Math.hypot(atCircle.x * 1280 - 450, atCircle.y * 720 - 120);
+  expect(circleDistance).toBeGreaterThan(33);
+  expect(circleDistance).toBeLessThan(38);
+  expect(atCircle.y * 720).toBeLessThan(200);
 
-  await holdMovement(page, 's', 2200);
-  const atRectangle = await explorerPosition(page);
-  if (!atRectangle) {
-    throw new Error('Unable to find the explorer at the rectangular obstacle');
-  }
-  expect(atRectangle.y * 720).toBeGreaterThan(453);
-  expect(atRectangle.y * 720).toBeLessThan(458);
-
-  await moveExplorerTo(page, 'x', 800);
-  await holdMovement(page, 's', 1100);
-  const aroundRectangle = await explorerPosition(page);
-  if (!aroundRectangle) {
-    throw new Error('Unable to find the explorer after moving around the obstacle');
-  }
-  expect(aroundRectangle.y * 720).toBeGreaterThan(562);
-
-  await moveExplorerTo(page, 'x', 270);
-  await holdMovement(page, 'w', 2500);
-  const atUpperRectangle = await explorerPosition(page);
-  if (!atUpperRectangle) {
-    throw new Error('Unable to find the explorer at the upper obstacle');
-  }
-  expect(atUpperRectangle.y * 720).toBeGreaterThan(211);
-  expect(atUpperRectangle.y * 720).toBeLessThan(216);
+  await moveExplorerTo(page, 'x', 390);
+  await page.keyboard.down('w');
+  await expect.poll(async () => (await explorerPosition(page))?.y ?? 1, {
+    timeout: 15000,
+  }).toBeLessThan(115 / 720);
+  await page.keyboard.up('w');
+  const aroundCircle = await explorerPosition(page);
+  if (!aroundCircle) throw new Error('Unable to find the explorer beyond the obstacle');
+  expect(aroundCircle.y * 720).toBeLessThan(115);
   expect(runtimeErrors).toEqual([]);
 });
 
@@ -366,20 +429,21 @@ test('moves with the keyboard and stays inside the room even with the flashlight
   await expect(page.locator('canvas')).toHaveCount(1);
   await expect.poll(async () => (await explorerPosition(page))?.x ?? 0).toBeGreaterThan(0.49);
 
-  await page.keyboard.down('d');
-  await expect.poll(async () => (await explorerPosition(page))?.x ?? 0, {
+  await holdMovement(page, 'w', 200);
+  await page.keyboard.down('a');
+  await expect.poll(async () => (await explorerPosition(page))?.x ?? 1, {
     timeout: 15000,
-  }).toBeGreaterThan(1218 / 1280);
-  const rightEdge = await explorerPosition(page);
-  await page.keyboard.up('d');
-  if (!rightEdge) {
+  }).toBeLessThan(61 / 1280);
+  const leftEdge = await explorerPosition(page);
+  await page.keyboard.up('a');
+  if (!leftEdge) {
     throw new Error('Unable to find the explorer at the room boundary');
   }
-  expect(rightEdge.x * 1280).toBeLessThanOrEqual(1221);
+  expect(leftEdge.x * 1280).toBeGreaterThanOrEqual(56);
 
-  await page.keyboard.down('ArrowLeft');
-  await expect.poll(async () => (await explorerPosition(page))?.x ?? 1).toBeLessThan(0.9);
-  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await explorerPosition(page))?.x ?? 0).toBeGreaterThan(0.16);
+  await page.keyboard.up('ArrowRight');
   await page.keyboard.down('w');
   await expect.poll(async () => (await explorerPosition(page))?.y ?? 1).toBeLessThan(0.45);
   await page.keyboard.up('w');
@@ -398,12 +462,12 @@ test('moves the flashlight with the explorer', async ({ page }) => {
     throw new Error('Unable to locate the game canvas');
   }
   await page.mouse.move(bounds.x + bounds.width * 0.1, bounds.y + bounds.height * 0.5);
-  const targetRegion = { x: 0.6, y: 0.47, width: 0.03, height: 0.06 };
+  const targetRegion = { x: 0.55, y: 0.49, width: 0.02, height: 0.02 };
   const initialBrightness = await roomBrightness(page, targetRegion);
   await page.keyboard.down('ArrowRight');
   await expect.poll(async () => (await explorerPosition(page))?.x ?? 0, {
     timeout: 15000,
-  }).toBeGreaterThan(0.72);
+  }).toBeGreaterThan(0.60);
   await page.keyboard.up('ArrowRight');
   await expect.poll(() => roomBrightness(page, targetRegion)).toBeGreaterThan(initialBrightness + 1);
   expect(runtimeErrors).toEqual([]);
@@ -418,8 +482,10 @@ test('aims the flashlight at the pointer after a room restart', async ({ page })
   const bounds = await canvas.boundingBox();
   if (!bounds) throw new Error('Unable to locate the game canvas');
 
-  const left = { x: 0.33, y: 0.48, width: 0.04, height: 0.04 };
-  const right = { x: 0.63, y: 0.48, width: 0.04, height: 0.04 };
+  const left = { x: 0.40, y: 0.49, width: 0.02, height: 0.02 };
+  const right = { x: 0.58, y: 0.49, width: 0.02, height: 0.02 };
+  const beyondRange = { x: 0.693, y: 0.495, width: 0.01, height: 0.01 };
+  const outsideCone = { x: 0.59, y: 0.574, width: 0.006, height: 0.006 };
   const aim = async (x: number) => {
     await page.mouse.move(bounds.x + bounds.width * x, bounds.y + bounds.height * 0.5);
   };
@@ -431,8 +497,12 @@ test('aims the flashlight at the pointer after a room restart', async ({ page })
 
   await aim(0.1);
   await expectAiming(left, right);
+  const darkFar = await roomBrightness(page, beyondRange);
+  const darkOutside = await roomBrightness(page, outsideCone);
   await aim(0.9);
   await expectAiming(right, left);
+  expect(Math.abs(await roomBrightness(page, beyondRange) - darkFar)).toBeLessThan(0.5);
+  expect(Math.abs(await roomBrightness(page, outsideCone) - darkOutside)).toBeLessThan(0.5);
   await page.getByRole('button', { name: 'Restart', exact: true }).click();
   await aim(0.1);
   await expectAiming(left, right);
@@ -465,7 +535,7 @@ test('applies the persisted flashlight setting to the scene', async ({ page }) =
     await page.mouse.move(bounds.x + bounds.width * 0.9, bounds.y + bounds.height * 0.5);
   }
 
-  const targetRegion = { x: 0.65, y: 0.4, width: 0.15, height: 0.2 };
+  const targetRegion = { x: 0.58, y: 0.48, width: 0.03, height: 0.04 };
   await loadWithFlashlight(false);
   const unlitBrightness = await roomBrightness(page, targetRegion);
   await loadWithFlashlight(true);

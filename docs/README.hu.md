@@ -12,12 +12,15 @@
 - Függőségek telepítése: `pnpm install`.
 - Fejlesztői szerver indítása: `pnpm dev`.
 - Az 1280×720-as kezdő szobát a `src/game/scenes/ExploreScene.ts` tartalmazza.
-  A játékos WASD-vel, a nyilakkal vagy bal egérkattintással mozog, a fénykúp
-  az egér irányát követi. Az egérrel választott cél felé megkerüli a jelenlegi
-  szoba akadályait; falra vagy akadályra kattintva egy közeli biztonságos pont
-  a cél. A mozgásbillentyű megszakítja az útvonalat, a szünet megőrzi azt.
+  A tesztszoba labirintusszerű, a játékos ütközési sugara 9 px, sebessége
+  140 px/s, a fénykúp hatótávja 240 px.
+  A játékos WASD-vel, a nyilakkal, bal egérkattintással vagy koppintással
+  mozog, a fénykúp az egér vagy érintés irányát követi. A kiválasztott cél
+  felé megkerüli a jelenlegi szoba akadályait; fal vagy akadály kiválasztásakor
+  egy közeli biztonságos pont a cél. A mozgásbillentyű megszakítja az útvonalat,
+  a szünet megőrzi azt.
   Az Arcade Physics a szoba határain belül tartja a játékost, és megakadályozza
-  az áthaladást a belső akadályokon. Érintéses irányítás még nincs. Nincs
+  az áthaladást a belső akadályokon. Nincs
   képkockánkénti React-frissítés.
 - A játék felületén szüneteltethető és folytatható a jelenet, illetve
   újrakezdhető a szoba. Az újrakezdés visszahelyezi a játékost, de a mentett
@@ -45,3 +48,4 @@
 
 - [Magyar fejlesztési ütemterv](./development-roadmap.hu.md)
 - [English development roadmap](./development-roadmap.md)
+- [Játékmeneti szabályok](./gameplay-rules.hu.md)
