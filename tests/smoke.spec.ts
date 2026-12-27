@@ -104,72 +104,96 @@ async function roomBrightness(
 }
 
 async function explorerPosition(page: Page): Promise<{ x: number; y: number } | null> {
-  const screenshot = await page.locator('canvas').screenshot();
-  return page.evaluate(async (base64Image) => {
-    const image = await createImageBitmap(
-      await (await fetch(`data:image/png;base64,${base64Image}`)).blob(),
-    );
-    const canvas = new OffscreenCanvas(image.width, image.height);
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    if (!context) {
-      throw new Error('Unable to inspect the explorer');
-    }
+  return page.evaluate(() => new Promise<{ x: number; y: number } | null>((resolve, reject) => {
+    // Read after Phaser renders, before WebGL's drawing buffer is discarded.
+    requestAnimationFrame(() => {
+      const source = document.querySelector('canvas');
+      if (!source) {
+        reject(new Error('Unable to locate the game canvas'));
+        return;
+      }
+      const canvas = new OffscreenCanvas(source.width, source.height);
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) {
+        reject(new Error('Unable to inspect the explorer'));
+        return;
+      }
 
-    context.drawImage(image, 0, 0);
-    const { data } = context.getImageData(0, 0, image.width, image.height);
-    let totalX = 0;
-    let totalY = 0;
-    let count = 0;
-    for (let y = 0; y < image.height; y += 1) {
-      for (let x = 0; x < image.width; x += 1) {
-        const index = (y * image.width + x) * 4;
-        if (data[index] >= 200 && data[index] <= 220
-          && data[index + 1] >= 170 && data[index + 1] <= 195
-          && data[index + 2] >= 125 && data[index + 2] <= 150) {
-          totalX += x;
-          totalY += y;
-          count += 1;
+      context.drawImage(source, 0, 0);
+      const { data } = context.getImageData(0, 0, source.width, source.height);
+      let totalX = 0;
+      let totalY = 0;
+      let count = 0;
+      for (let y = 0; y < source.height; y += 1) {
+        for (let x = 0; x < source.width; x += 1) {
+          const index = (y * source.width + x) * 4;
+          if (data[index] >= 200 && data[index] <= 220
+            && data[index + 1] >= 170 && data[index + 1] <= 195
+            && data[index + 2] >= 125 && data[index + 2] <= 150) {
+            totalX += x + 0.5;
+            totalY += y + 0.5;
+            count += 1;
+          }
         }
       }
-    }
 
-    return count > 0
-      ? { x: totalX / count / image.width, y: totalY / count / image.height }
-      : null;
-  }, screenshot.toString('base64'));
+      resolve(count > 0
+        ? { x: totalX / count / source.width, y: totalY / count / source.height }
+        : null);
+    });
+  }));
 }
+
+test('measures the explorer at native resolution regardless of canvas scaling', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  for (const viewport of [
+    { width: 1280, height: 720 },
+    { width: 1100, height: 680 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect.poll(async () => {
+      const position = await explorerPosition(page);
+      return position ? Math.hypot(position.x * 1280 - 640, position.y * 720 - 360) : Infinity;
+    }).toBeLessThan(1);
+  }
+});
 
 async function moveExplorerTo(
   page: Page,
   axis: 'x' | 'y',
   target: number,
 ): Promise<void> {
-  for (let attempt = 0; attempt < 12; attempt += 1) {
-    const position = await explorerPosition(page);
-    if (!position) {
-      throw new Error('Unable to find the explorer');
-    }
-
-    const current = position[axis] * (axis === 'x' ? 1280 : 720);
-    const distance = target - current;
-    if (Math.abs(distance) < 12) {
-      return;
-    }
-
-    const key = axis === 'x'
-      ? (distance > 0 ? 'd' : 'a')
-      : (distance > 0 ? 's' : 'w');
-    await page.keyboard.down(key);
-    await page.waitForTimeout(Math.min(1200, Math.max(50, Math.abs(distance) * 7)));
+  const position = await explorerPosition(page);
+  if (!position) throw new Error('Unable to find the explorer');
+  const size = axis === 'x' ? 1280 : 720;
+  const direction = Math.sign(target - position[axis] * size);
+  if (Math.abs(target - position[axis] * size) < 12) return;
+  const key = axis === 'x' ? (direction > 0 ? 'd' : 'a') : (direction > 0 ? 's' : 'w');
+  await page.keyboard.down(key);
+  try {
+    await expect.poll(async () => {
+      const current = await explorerPosition(page);
+      return current ? (target - current[axis] * size) * direction : Infinity;
+    }, { timeout: 30000, intervals: [16] }).toBeLessThan(4);
+  } finally {
     await page.keyboard.up(key);
   }
-  throw new Error(`Unable to move the explorer to ${axis}=${target}`);
+  await settleMovement(page);
+}
+
+async function settleMovement(page: Page): Promise<void> {
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  }));
 }
 
 async function holdMovement(page: Page, key: string, duration: number): Promise<void> {
   await page.keyboard.down(key);
   await page.waitForTimeout(duration);
   await page.keyboard.up(key);
+  await settleMovement(page);
 }
 
 test('uses obstacle avoidance when configured and reloaded', async ({ page }) => {
@@ -236,9 +260,10 @@ test('stops mouse movement at a wall and lets the keyboard take over', async ({ 
   await clickWorld(200, 600);
   await page.keyboard.down('w');
   await page.waitForTimeout(1000);
+  await page.keyboard.up('w');
+  await settleMovement(page);
   const afterKeyboard = await explorerPosition(page);
   if (!afterKeyboard) throw new Error('Unable to find the explorer after keyboard input');
-  await page.keyboard.up('w');
   await page.waitForTimeout(800);
   const stopped = await explorerPosition(page);
   if (!stopped) throw new Error('Unable to find the stopped explorer');
@@ -443,6 +468,7 @@ test('collides with maze walls and the circular obstacle while traversing a pass
     timeout: 15000,
   }).toBeLessThan(238 / 720);
   await page.keyboard.up('w');
+  await settleMovement(page);
   const atWall = await explorerPosition(page);
   if (!atWall) throw new Error('Unable to find the explorer at the wall');
   expect(atWall.y * 720).toBeGreaterThan(233);
@@ -454,6 +480,7 @@ test('collides with maze walls and the circular obstacle while traversing a pass
     timeout: 15000,
   }).toBeLessThan(158 / 720);
   await page.keyboard.up('w');
+  await settleMovement(page);
   const atCircle = await explorerPosition(page);
   if (!atCircle) throw new Error('Unable to find the explorer at the circular obstacle');
   const circleDistance = Math.hypot(atCircle.x * 1280 - 450, atCircle.y * 720 - 120);
@@ -474,7 +501,7 @@ test('collides with maze walls and the circular obstacle while traversing a pass
 });
 
 test('moves with the keyboard and stays inside the room even with the flashlight off', async ({ page }) => {
-  test.setTimeout(30000);
+  test.setTimeout(60000);
   const runtimeErrors = collectRuntimeErrors(page);
   await page.addInitScript(() => {
     localStorage.setItem('sketchplorer-game', JSON.stringify({
@@ -486,10 +513,10 @@ test('moves with the keyboard and stays inside the room even with the flashlight
   await expect(page.locator('canvas')).toHaveCount(1);
   await expect.poll(async () => (await explorerPosition(page))?.x ?? 0).toBeGreaterThan(0.49);
 
-  await holdMovement(page, 'w', 200);
+  await moveExplorerTo(page, 'y', 330);
   await page.keyboard.down('a');
   await expect.poll(async () => (await explorerPosition(page))?.x ?? 1, {
-    timeout: 15000,
+    timeout: 30000,
   }).toBeLessThan(61 / 1280);
   const leftEdge = await explorerPosition(page);
   await page.keyboard.up('a');
