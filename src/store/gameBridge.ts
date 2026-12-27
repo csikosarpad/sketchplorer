@@ -1,4 +1,4 @@
-import type { GameBridge } from '../types';
+import type { GameBridge } from '@/types';
 import { useGameStore } from './gameStore';
 
 export const gameBridge: GameBridge = {

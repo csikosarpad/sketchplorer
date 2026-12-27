@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Point2D } from '../types';
+import type { Point2D } from '@/types';
 import { RoomNavigator } from './navigation';
 import { ROOM_BOUNDS, ROOM_CIRCLES, ROOM_RECTANGLES } from './roomGeometry';
 

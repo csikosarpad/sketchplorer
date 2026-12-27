@@ -1,4 +1,4 @@
-import { getMessages, resolveLocale } from '../locales';
+import { getMessages, resolveLocale } from '@/locales';
 import './hud.css';
 
 export class GameHud {

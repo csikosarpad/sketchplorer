@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 
-import type { Point2D } from '../../types';
+import type { Point2D } from '@/types';
 import { movementVelocity } from './movement';
 
 export const EXPLORER_RADIUS = 9;
 const MARKER_RADIUS = 11;
 const SPEED = 140;
-const WAYPOINT_TOLERANCE = 4;
+const DESTINATION_TOLERANCE = 4;
 
 export class Explorer {
   public readonly body: Phaser.Physics.Arcade.Body;
@@ -35,7 +35,7 @@ export class Explorer {
 
     this.body = marker.body;
     const offset = MARKER_RADIUS - EXPLORER_RADIUS;
-    this.body.setCircle(EXPLORER_RADIUS, offset, offset).setCollideWorldBounds(true);
+    this.body.setCircle(EXPLORER_RADIUS, offset, offset).setCollideWorldBounds(true, 0, 0, true);
 
     const keyboard = scene.input.keyboard;
     if (!keyboard) {
@@ -62,6 +62,10 @@ export class Explorer {
     return this.body.center.y;
   }
 
+  public setDestination(destination: Point2D): void {
+    this.setPath([destination]);
+  }
+
   public setPath(path: Point2D[]): void {
     this.path = path;
     this.pathIndex = 0;
@@ -71,6 +75,25 @@ export class Explorer {
     this.path = [];
     this.pathIndex = 0;
     this.body.setVelocity(0, 0);
+  }
+
+  public stopAtObstacle(obstacle?: Phaser.Physics.Arcade.StaticBody): void {
+    const destination = this.path[this.pathIndex];
+    if (!destination) {
+      return;
+    }
+    if (obstacle) {
+      const nearestX = obstacle.isCircle
+        ? obstacle.center.x : Math.max(obstacle.left, Math.min(this.x, obstacle.right));
+      const nearestY = obstacle.isCircle
+        ? obstacle.center.y : Math.max(obstacle.top, Math.min(this.y, obstacle.bottom));
+      const direction = (destination.x - this.x) * (nearestX - this.x)
+        + (destination.y - this.y) * (nearestY - this.y);
+      if (direction <= 0) {
+        return;
+      }
+    }
+    this.cancelPath();
   }
 
   public update(delta: number): boolean {
@@ -87,14 +110,15 @@ export class Explorer {
     }
 
     while (!manual && this.pathIndex < this.path.length
-      && Math.hypot(this.path[this.pathIndex].x - this.x, this.path[this.pathIndex].y - this.y) <= WAYPOINT_TOLERANCE) {
+      && Math.hypot(this.path[this.pathIndex].x - this.x, this.path[this.pathIndex].y - this.y)
+        <= DESTINATION_TOLERANCE) {
       this.pathIndex += 1;
     }
-    const waypoint = !manual ? this.path[this.pathIndex] : undefined;
-    const distance = waypoint ? Math.hypot(waypoint.x - this.x, waypoint.y - this.y) : 0;
-    const speed = waypoint ? Math.min(SPEED, distance * 1000 / Math.max(delta, 1000 / 60)) : SPEED;
-    const velocity = waypoint
-      ? movementVelocity(waypoint.x - this.x, waypoint.y - this.y, speed)
+    const destination = !manual ? this.path[this.pathIndex] : undefined;
+    const distance = destination ? Math.hypot(destination.x - this.x, destination.y - this.y) : 0;
+    const speed = destination ? Math.min(SPEED, distance * 1000 / Math.max(delta, 1000 / 60)) : SPEED;
+    const velocity = destination
+      ? movementVelocity(destination.x - this.x, destination.y - this.y, speed)
       : movementVelocity(horizontal, vertical, SPEED);
     this.body.setVelocity(velocity.x, velocity.y);
     return manual;

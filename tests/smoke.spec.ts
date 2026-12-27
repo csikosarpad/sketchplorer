@@ -48,6 +48,28 @@ test('shows a localized error when WebGL is unavailable', async ({ page }) => {
   expect(runtimeErrors).toEqual([]);
 });
 
+test('reports missing or invalid game configuration without starting the game', async ({ page }) => {
+  let validResponse = false;
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'languages', { configurable: true, value: ['hu-HU'] });
+  });
+  await page.route('**/game-config.json', async (route) => {
+    if (validResponse) {
+      await route.fulfill({ json: { pointerMovement: 'invalid' } });
+    } else {
+      await route.fulfill({ status: 404 });
+    }
+  });
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toContainText('Nem sikerült betölteni a játék beállításait.');
+  await expect(page.locator('canvas')).toHaveCount(0);
+
+  validResponse = true;
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('Nem sikerült betölteni a játék beállításait.');
+  await expect(page.locator('canvas')).toHaveCount(0);
+});
+
 async function roomBrightness(
   page: Page,
   region: { x: number; y: number; width: number; height: number },
@@ -150,7 +172,32 @@ async function holdMovement(page: Page, key: string, duration: number): Promise<
   await page.keyboard.up(key);
 }
 
-test('navigates around obstacles by mouse and lets the keyboard take over', async ({ page }) => {
+test('uses obstacle avoidance when configured and reloaded', async ({ page }) => {
+  test.setTimeout(150000);
+  const runtimeErrors = collectRuntimeErrors(page);
+  let pointerMovement = 'stop-at-obstacle';
+  await page.route('**/game-config.json', (route) => route.fulfill({ json: { pointerMovement } }));
+  await page.goto('/');
+  await expect(page.locator('canvas')).toHaveCount(1, { timeout: 20000 });
+
+  pointerMovement = 'pathfinding';
+  await page.reload();
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveCount(1, { timeout: 20000 });
+  await expect.poll(async () => (await explorerPosition(page))?.x ?? 0, {
+    timeout: 20000,
+  }).toBeGreaterThan(0.49);
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Unable to locate the game canvas');
+  await page.mouse.click(bounds.x + bounds.width * 465 / 1280, bounds.y + bounds.height * 195 / 720);
+  await expect.poll(async () => {
+    const position = await explorerPosition(page);
+    return position ? Math.hypot(position.x * 1280 - 465, position.y * 720 - 195) : Infinity;
+  }, { timeout: 90000 }).toBeLessThan(8);
+  expect(runtimeErrors).toEqual([]);
+});
+
+test('stops mouse movement at a wall and lets the keyboard take over', async ({ page }) => {
   test.setTimeout(90000);
   const runtimeErrors = collectRuntimeErrors(page);
   await page.goto('/');
@@ -167,7 +214,7 @@ test('navigates around obstacles by mouse and lets the keyboard take over', asyn
     return position ? Math.hypot(position.x * 1280 - x, position.y * 720 - y) : Infinity;
   };
 
-  await clickWorld(465, 195);
+  await clickWorld(1000, 450);
   await expect.poll(() => distanceTo(640, 360)).toBeGreaterThan(20);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   const paused = await explorerPosition(page);
@@ -179,10 +226,12 @@ test('navigates around obstacles by mouse and lets the keyboard take over', asyn
     (stillPaused.y - paused.y) * 720,
   )).toBeLessThan(2);
   await page.getByRole('button', { name: 'Resume', exact: true }).click();
-  await expect.poll(() => distanceTo(465, 195), { timeout: 35000 }).toBeLessThan(8);
+  await expect.poll(() => distanceTo(791, 398), { timeout: 35000 }).toBeLessThan(8);
+  await page.waitForTimeout(600);
+  expect(await distanceTo(791, 398)).toBeLessThan(8);
 
-  await clickWorld(510, 217);
-  await expect.poll(() => distanceTo(510, 192.9), { timeout: 35000 }).toBeLessThan(8);
+  await clickWorld(700, 398);
+  await expect.poll(() => distanceTo(700, 398), { timeout: 35000 }).toBeLessThan(8);
 
   await clickWorld(200, 600);
   await page.keyboard.down('w');
@@ -199,7 +248,7 @@ test('navigates around obstacles by mouse and lets the keyboard take over', asyn
   )).toBeLessThan(2);
   await clickWorld(200, 600);
   await page.getByRole('button', { name: 'Restart', exact: true }).click();
-  await expect.poll(() => distanceTo(640, 360)).toBeLessThan(2);
+  await expect.poll(() => distanceTo(640, 360), { timeout: 20000 }).toBeLessThan(2);
   await page.waitForTimeout(500);
   expect(await distanceTo(640, 360)).toBeLessThan(2);
   expect(runtimeErrors).toEqual([]);
@@ -226,8 +275,8 @@ test.describe('touch controls', () => {
     expect(runtimeErrors).toEqual([]);
   });
 
-  test('navigates around obstacles and preserves the route while paused', async ({ page }) => {
-    test.setTimeout(100000);
+  test('stops touch movement at a circular obstacle and preserves the destination while paused', async ({ page }) => {
+    test.setTimeout(150000);
     const runtimeErrors = collectRuntimeErrors(page);
     await page.goto('/');
     const canvas = page.locator('canvas');
@@ -243,8 +292,10 @@ test.describe('touch controls', () => {
       return position ? Math.hypot(position.x * 1280 - x, position.y * 720 - y) : Infinity;
     };
 
-    await tapWorld(465, 195);
-    await expect.poll(() => distanceTo(640, 360)).toBeGreaterThan(20);
+    await tapWorld(450, 300);
+    await expect.poll(() => distanceTo(450, 300), { timeout: 35000 }).toBeLessThan(8);
+    await tapWorld(450, 80);
+    await expect.poll(() => distanceTo(450, 300)).toBeGreaterThan(20);
     await page.getByRole('button', { name: 'Pause', exact: true }).tap();
     const paused = await explorerPosition(page);
     await tapWorld(200, 600);
@@ -256,12 +307,18 @@ test.describe('touch controls', () => {
       (stillPaused.y - paused.y) * 720,
     )).toBeLessThan(2);
     await page.getByRole('button', { name: 'Resume', exact: true }).tap();
-    await expect.poll(() => distanceTo(465, 195), { timeout: 35000 }).toBeLessThan(8);
+    await expect.poll(() => distanceTo(450, 155), { timeout: 35000 }).toBeLessThan(8);
+    await page.waitForTimeout(600);
+    expect(await distanceTo(450, 155)).toBeLessThan(8);
 
-    await tapWorld(510, 217);
-    await expect.poll(() => distanceTo(510, 192.9), { timeout: 35000 }).toBeLessThan(8);
+    await tapWorld(450, 280);
+    await expect.poll(() => distanceTo(450, 280), { timeout: 35000 }).toBeLessThan(8);
+    await tapWorld(450, 700);
+    await expect.poll(() => distanceTo(450, 662), { timeout: 35000 }).toBeLessThan(8);
+    await page.waitForTimeout(600);
+    expect(await distanceTo(450, 662)).toBeLessThan(8);
     await page.getByRole('button', { name: 'Restart', exact: true }).tap();
-    await expect.poll(() => distanceTo(640, 360)).toBeLessThan(2);
+    await expect.poll(() => distanceTo(640, 360), { timeout: 20000 }).toBeLessThan(2);
     expect(runtimeErrors).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import type { Point2D } from '../types';
+import type { Point2D } from '@/types';
 
 interface Rectangle {
   readonly x: number;

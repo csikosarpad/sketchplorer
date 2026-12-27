@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
 
-import type { FlashlightConfiguration, GameBridge, GameViewport } from '../../types';
-import { EXPLORER_RADIUS, Explorer } from '../entities/Explorer';
-import { FlashlightSystem } from '../FlashlightSystem';
-import { GameHud } from '../GameHud';
-import { RoomNavigator } from '../navigation';
-import { ROOM_BOUNDS, ROOM_CIRCLES, ROOM_RECTANGLES } from '../roomGeometry';
+import type { FlashlightConfiguration, GameBridge, GameConfig, GameViewport } from '@/types';
+import { EXPLORER_RADIUS, Explorer } from '@/game/entities/Explorer';
+import { FlashlightSystem } from '@/game/FlashlightSystem';
+import { GameHud } from '@/game/GameHud';
+import { RoomNavigator } from '@/game/navigation';
+import { ROOM_BOUNDS, ROOM_CIRCLES, ROOM_RECTANGLES } from '@/game/roomGeometry';
 
 const VIEWPORT: GameViewport = {
   width: 1280,
@@ -25,13 +25,14 @@ export class ExploreScene extends Phaser.Scene {
   private explorer: Explorer | undefined;
   private flashlight: FlashlightSystem | undefined;
   private hud: GameHud | undefined;
+  private physicsWorld: Phaser.Physics.Arcade.World | undefined;
   private navigator: RoomNavigator | undefined;
   private paused = false;
   private aimX = 0;
   private aimY = 0;
   private unsubscribeBridge: (() => void) | undefined;
 
-  public constructor(private readonly bridge: GameBridge) {
+  public constructor(private readonly bridge: GameBridge, private readonly config: GameConfig) {
     super('ExploreScene');
   }
 
@@ -43,11 +44,15 @@ export class ExploreScene extends Phaser.Scene {
     const explorer = new Explorer(this, FLASHLIGHT.origin.x, FLASHLIGHT.origin.y);
     this.explorer = explorer;
     this.createRoom(explorer);
-    this.navigator = new RoomNavigator({
-      bounds: ROOM_BOUNDS,
-      rectangles: ROOM_RECTANGLES,
-      circles: ROOM_CIRCLES,
-    }, EXPLORER_RADIUS);
+    if (this.config.pointerMovement === 'pathfinding') {
+      this.navigator = new RoomNavigator({
+        bounds: ROOM_BOUNDS,
+        rectangles: ROOM_RECTANGLES,
+        circles: ROOM_CIRCLES,
+      }, EXPLORER_RADIUS);
+    }
+    this.physicsWorld = this.physics.world;
+    this.physicsWorld.on(Phaser.Physics.Arcade.Events.WORLD_BOUNDS, this.handleWorldBounds, this);
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.handlePointerDown, this);
     this.input.on(Phaser.Input.Events.POINTER_MOVE, this.handlePointerMove, this);
 
@@ -102,33 +107,45 @@ export class ExploreScene extends Phaser.Scene {
       const body = this.physics.add.staticBody(
         obstacle.x, obstacle.y, obstacle.width, obstacle.height,
       );
-      this.physics.add.collider(explorer.body, body);
+      this.physics.add.collider(explorer.body, body, () => {
+        if (this.config.pointerMovement === 'stop-at-obstacle') explorer.stopAtObstacle(body);
+      });
     }
 
     for (const { x, y, radius } of ROOM_CIRCLES) {
       room.fillCircle(x, y, radius);
       const body = this.physics.add.staticBody(x - radius, y - radius);
       body.setCircle(radius);
-      this.physics.add.collider(explorer.body, body);
+      this.physics.add.collider(explorer.body, body, () => {
+        if (this.config.pointerMovement === 'stop-at-obstacle') explorer.stopAtObstacle(body);
+      });
     }
     room.setLighting(true);
   }
 
   private handlePointerDown(pointer: Phaser.Input.Pointer): void {
     this.updateAim(pointer);
-    if ((!pointer.wasTouch && pointer.button !== 0) || !this.explorer || !this.navigator) {
+    if ((!pointer.wasTouch && pointer.button !== 0) || !this.explorer) {
       return;
     }
-    const path = this.navigator.findPath(
-      { x: this.explorer.x, y: this.explorer.y },
-      { x: pointer.worldX, y: pointer.worldY },
-    );
-    if (path) {
-      this.explorer.setPath(path);
+    const destination = { x: pointer.worldX, y: pointer.worldY };
+    if (this.navigator) {
+      const path = this.navigator.findPath({ x: this.explorer.x, y: this.explorer.y }, destination);
+      if (path) {
+        this.explorer.setPath(path);
+      } else {
+        this.explorer.cancelPath();
+      }
+      this.hud?.setNavigationError(path === null);
     } else {
-      this.explorer.cancelPath();
+      this.explorer.setDestination(destination);
     }
-    this.hud?.setNavigationError(path === null);
+  }
+
+  private handleWorldBounds(body: Phaser.Physics.Arcade.Body): void {
+    if (this.config.pointerMovement === 'stop-at-obstacle' && body === this.explorer?.body) {
+      this.explorer.stopAtObstacle();
+    }
   }
 
   private handlePointerMove(pointer: Phaser.Input.Pointer): void {
@@ -148,6 +165,8 @@ export class ExploreScene extends Phaser.Scene {
     this.events.off(Phaser.Scenes.Events.DESTROY, this.handleShutdown, this);
     this.input.off(Phaser.Input.Events.POINTER_DOWN, this.handlePointerDown, this);
     this.input.off(Phaser.Input.Events.POINTER_MOVE, this.handlePointerMove, this);
+    this.physicsWorld?.off(Phaser.Physics.Arcade.Events.WORLD_BOUNDS, this.handleWorldBounds, this);
+    this.physicsWorld = undefined;
     this.unsubscribeBridge?.();
     this.unsubscribeBridge = undefined;
     this.hud?.destroy();

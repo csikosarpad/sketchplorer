@@ -16,9 +16,13 @@
   140 px/s, a fénykúp hatótávja 240 px.
   A játékos WASD-vel, a nyilakkal, bal egérkattintással vagy koppintással
   mozog, a fénykúp az egér vagy érintés irányát követi. A kiválasztott cél
-  felé megkerüli a jelenlegi szoba akadályait; fal vagy akadály kiválasztásakor
-  egy közeli biztonságos pont a cél. A mozgásbillentyű megszakítja az útvonalat,
-  a szünet megőrzi azt.
+  felé alapértelmezésben egyenesen halad, és az első falnál, akadálynál vagy
+  szobahatárnál megáll. A [`public/game-config.json`](../public/game-config.json)
+  fájl `pointerMovement` értéke `pathfinding` esetén bekapcsolja az automatikus
+  akadálykerülést, `stop-at-obstacle` esetén közvetlen mozgást választ.
+  Módosítás után töltsd újra az oldalt. A telepített webhely gyökerében lévő
+  fájl újrafordítás nélkül szerkeszthető; hiányzó vagy hibás konfiguráció esetén
+  a játék hibaüzenettel leáll. A mozgásbillentyű törli a célt, a szünet megőrzi azt.
   Az Arcade Physics a szoba határain belül tartja a játékost, és megakadályozza
   az áthaladást a belső akadályokon. Nincs
   képkockánkénti React-frissítés.

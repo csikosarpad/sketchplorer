@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 
-import type { FlashlightConfiguration } from '../types';
+import type { FlashlightConfiguration } from '@/types';
 
 const LIGHT_FLICKER_RATE = 4.8;
 const LIGHT_FLICKER_DEPTH = 0.025;

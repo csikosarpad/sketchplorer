@@ -87,7 +87,8 @@ automatikusan futtatható, és az eseményhídot teszt bizonyítja.
 
 - [x] `Explorer` játékos-entitás létrehozása.
 - [x] WASD/nyílbillentyű és koppintásos mozgás.
-- [x] Egérkattintásos mozgás a jelenlegi szobában, akadálykerüléssel.
+- [x] Konfigurálható egérkattintásos mozgás: közvetlen megállás az első
+  akadálynál vagy automatikus akadálykerülés; a módváltáshoz oldalfrissítés kell.
 - [x] Időlépéstől független mozgás az Arcade Physics sebességével.
 - [x] Arcade Physics és szobahatár-ütközés.
   A belső válaszfalak és a kör alakú akadály is ütközik.
@@ -98,8 +99,8 @@ automatikusan futtatható, és az eseményhídot teszt bizonyítja.
   Az újrakezdés a mentett lámpabeállítást megőrzi; későbbi küldetésállapot
   elvesztésének kezelését még meg kell tervezni.
 
-**Kész, ha:** a játékos akadályoktól függetlenül elér minden kívánt pontot,
-falba nem tud áthaladni, és a lámpa végig a játékossal mozog.
+**Kész, ha:** a játékos a kiválasztott módnak megfelelően az első akadálynál
+megáll vagy kikerüli azt, falon nem tud áthaladni, és a lámpa követi.
 
 ### 2. mérföldkő — Első több szobás küldetés
 

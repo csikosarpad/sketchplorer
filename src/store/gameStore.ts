@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import type { ExploreSceneState } from '../types';
+import type { ExploreSceneState } from '@/types';
 
 interface GameStore extends ExploreSceneState {
   readonly setFlashlightEnabled: (enabled: boolean) => void;

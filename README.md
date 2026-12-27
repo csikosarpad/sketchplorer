@@ -88,8 +88,13 @@ The starter opens `ExploreScene`, a dark 1280×720 maze-like test room. The
 explorer has a 9 px collision radius and moves at 140 px/s; the flashlight's
 range is 240 px. Move the explorer with
 WASD or the arrow keys, or select a destination with a left mouse click or
-touch. Pointer navigation goes around the current room's obstacles; selecting
-a wall or obstacle chooses a nearby safe point. A movement key cancels the route,
+touch. Pointer movement follows a straight line and stops at the first wall,
+obstacle, or room boundary by default. Set `pointerMovement` in
+[`public/game-config.json`](./public/game-config.json) to `pathfinding` to
+automatically avoid obstacles, or `stop-at-obstacle` for direct movement.
+Reload the page after changing the file. The deployed file can be edited in the
+site's public root without rebuilding; missing or invalid configuration prevents
+the game from starting and shows an error. A movement key cancels the destination,
 and pausing preserves it. Aim the flashlight with the mouse or touch. Arcade Physics
 keeps the explorer within the room and prevents walking through the interior
 obstacles. The scene owns all per-frame

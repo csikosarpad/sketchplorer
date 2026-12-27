@@ -80,7 +80,8 @@ automatically, and the bridge is covered by a test.
 
 - [x] Add the `Explorer` player entity.
 - [x] Add WASD, arrow-key, and tap-to-move controls.
-- [x] Add click-to-move with obstacle avoidance in the current room.
+- [x] Make click-to-move configurable: stop at the first obstacle or
+  automatically avoid obstacles; changing modes requires a page reload.
 - [x] Use time-step-independent Arcade Physics velocity for movement.
 - [x] Add Arcade Physics and room-boundary collisions.
   The interior partition walls and circular obstacle are also collidable.
@@ -91,8 +92,8 @@ automatically, and the bridge is covered by a test.
   Restart preserves the saved flashlight preference; handling loss of future
   mission progress still needs to be designed.
 
-**Done when:** the player can reach every intended point, cannot pass through
-walls, and the flashlight follows the player continuously.
+**Done when:** the player stops at or avoids obstacles according to the selected
+mode, cannot pass through walls, and the flashlight follows.
 
 ### Milestone 2 — First Multi-Room Mission
 
