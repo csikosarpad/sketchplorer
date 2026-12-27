@@ -13,6 +13,8 @@
   feladvány, hang és valódi rajzolt tartalom még nincs.
 - A tesztszoba vékony válaszfalakból álló labirintus; a játékos ütközési
   sugara 9 px, sebessége 140 px/s, a fénykúp hatótávja 240 px.
+- Az alábbi új döntések még nem implementáltak: küldetésóra, teljes
+  mentés/visszaállítás, környezeti emlékezet, kitakarás, fáklya és feladványok.
 
 ## Tervezett játékmenet
 
@@ -31,22 +33,32 @@ a küldetést.
   állapotváltozások szobaváltáskor megmaradnak.
 - **Szobavilágítás:** a felfedezett szobában megkereshető egy elhelyezett
   opcionális kapcsoló, amellyel tartósan fényt lehet gyújtani. A rejtett nyomok interakciójára
-  továbbra is az aktív fénykúp szabálya érvényes; a szobavilágítás ezt nem
+  továbbra is az aktív kézi fény szabálya érvényes; a szobavilágítás ezt nem
   váltja ki automatikusan.
 - **Térkép:** a teljes pálya belső nyilvántartása tartalmazza a szobákat és
   kapcsolataikat, a felfedezettséget, valamint az ajtók nyitott vagy zárt
-  állapotát. A megnyitható áttekintő térkép csak a belépéssel felfedezett
-  szobákat és az ismeretlen szobák felé vezető átjárók jelölését mutatja.
-  Külön minitérkép nincs.
+  állapotát.   A `Tab` billentyűvel megnyitható áttekintő térkép a belépéssel felfedezett
+  szobákat és az ismeretlen átjárókat mutatja. Tekercsek további ismeretlen
+  alaprajzokat/titkos kapcsolatokat fedhetnek fel, külön ismert, de nem
+  meglátogatott jelöléssel. Külön minitérkép nincs; `M` a némítás.
 - **Küldetés:** a főcél teljesítése és a kijárat elérése részleges eredményt
   ad; az összes opcionális kincs, nyom és térképdarab begyűjtése teljes
   eredményt tesz lehetővé.
+- **Idő és mentés:** az alapjátékban közös küldetésóra fogy, kikapcsolt
+  lámpánál is. Kezdőidő és egyszeri bónuszok pályaadatok. Teljes, tartós kézi
+  mentés készíthető; újrapróbálás ennek hiányában a szobabelépési teljes
+  küldetés-pillanatképre áll vissza.
+- **Fény:** a korábban bevilágított környezet halványan megmarad, a titkok nem.
+  Minden tömör ütköző akadály kitakarja a fényt; mindkét kézi fény felfedhet
+  nyomokat. A 2 s utófény kizárólag vizuális.
 
 A részletes, jóváhagyott szabályokat a [játékmeneti döntések](./gameplay-rules.hu.md)
 rögzítik.
 
-Később egy rövid bevezető intró is készülhet; tartalma és megvalósítása még
-nincs meghatározva.
+A [feladvány- és látványterv](../plan/docs/puzzle-design.md) a 6–8 s-os,
+variálható intrót és a küldetésátmeneteket is részletezi. Az intro csak az első
+játékindításkor automatikus, átugorható és menüből újranézhető; megvalósítása
+a polírozási szakaszban következik, nem a több szobás alapciklus előtt.
 
 ## Fejlesztési alapelvek
 
@@ -97,7 +109,7 @@ automatikusan futtatható, és az eseményhídot teszt bizonyítja.
 - [x] Döntés a szobanézetről: statikus, teljes szobát mutató nézet.
 - [x] Pause és újrakezdés a jelenlegi szobában.
   Az újrakezdés a mentett lámpabeállítást megőrzi; későbbi küldetésállapot
-  elvesztésének kezelését még meg kell tervezni.
+  visszaállításának jóváhagyott szabálya a 2. mérföldkőben valósul meg.
 
 **Kész, ha:** a játékos a kiválasztott módnak megfelelően az első akadálynál
 megáll vagy kikerüli azt, falon nem tud áthaladni, és a lámpa követi.
@@ -117,11 +129,24 @@ küldetésként befejezhető legyen.
   feltételek szerint.
 - [ ] Imperatív `GameHud` a releváns célok és állapotok kijelzésével.
 - [ ] Eredményképernyő, újrajátszás és visszatérés a menübe.
+- [ ] Közös küldetésóra és egyszer felvehető időbónuszok; lejárati kudarc.
+- [ ] Teljes szimuláció szüneteltetése szünetmenüben, háttérlapon, térképen
+  és átmenetek alatt.
+- [ ] Verziózott, validált teljes küldetés-pillanatkép, szobabelépési visszaállási pont és egy
+  tartós kézi mentés küldetésenként, menüből folytatással.
+- [ ] Mentés játékban/szünetben/térképen; tiltás eredmény és átmenet alatt;
+  hibák explicit lokalizált jelzése, korábbi érvényes mentés védelme.
+- [ ] Újrapróbálás a kézi mentésre, hiányában az aktuális szobabelépési
+  pillanatképre; óra, leltár és minden szoba együtt áll vissza.
+- [ ] Egyszerű semleges szobaváltás; a filmszerű sikerjelenet későbbi feladat.
 - [ ] E2E tesztek a kulcs → ajtó → másik szoba → visszatérés útvonalra és a
   teljes, illetve részleges befejezésre.
+- [ ] Célzott óra-, bónusz-, mentés- és visszaállítási tesztek, különösen
+  elfogyasztott kulcs/nyitott ajtó konzisztenciára és böngésző utáni folytatásra.
 
 **Kész, ha:** a két szoba között mindkét irányban lehet közlekedni, az
-állapotuk visszatérés után is helyes, és a kétféle küldetéseredmény tesztelt.
+állapotuk visszatérés után is helyes, a kétféle küldetéseredmény, a közös
+időlimit és a teljes mentés/visszaállítás tesztelt.
 
 ### 3. mérföldkő — Validált pályaadatok
 
@@ -131,6 +156,9 @@ küldetésként befejezhető legyen.
 - [ ] `public/levels/` bevezetése.
 - [ ] Szobák, összekötött ajtók, kulcsok, kapcsolók, falak,
   játékos-kezdőpont és küldetéscélok JSON-reprezentációja.
+- [ ] Pozitív küldetésidő, pozitív időbónuszok és egyedi objektumhivatkozások.
+- [ ] A 2. mérföldkő verziózott, validált mentéssémájának hozzáigazítása a
+  JSON-pályához, pályaazonosság és inkompatibilis mentések explicit kezelése.
 - [ ] A kapcsolatok és kulcs–ajtó hivatkozások, valamint a szobán belüli
   kulcsszabály validálása; a hibás vagy hiányzó hivatkozások jelzése.
 - [ ] `BootScene` és aszinkron pályabetöltés.
@@ -151,13 +179,21 @@ küldetésként befejezhető legyen.
 - [ ] Az ismeretlen szomszédos szobák felé vezető átjárók jelölése.
 - [ ] A fel nem fedezett és felfedezett szobák, valamint az ismert ajtók
   állapotváltozásainak tesztje.
-- [ ] Titkos nyomok láthatósága és interakciója csak az aktív fénykúp alatt.
+- [ ] Közös kitakarás a renderelésben és logikában: falak, zárt ajtók és
+  minden tömör ütköző akadály.
+- [ ] Halvány környezeti emlékezet, a titkok és térképfelfedezettség
+  elkülönítésével; mentés/visszaállítás és szobaváltás tesztje.
+- [ ] Két kézi fény: 240 px-es zseblámpakúp és 140 px-es körfáklya;
+  aura/szobavilágítás nem fed fel nyomokat.
+- [ ] Titkos nyomok aktív kézi fényben interaktívak; 2 s utófény csak
+  vizuális. Szünet, kitakarás és fényváltás célzott tesztje.
+- [ ] Tekercsekhez rendelt ismeretlen alaprajzok/titkos kapcsolatok
+  megjelenítése; ismert, de még nem meglátogatott szobák külön jelölése.
 - [ ] A térképen belépéskor felfedezettként jelölt szobák megjelenítése.
-- [ ] Opcionális lámpaenergia, fogyasztás és újratöltés csak későbbi
-  játékmódban és jóváhagyott részletszabályokkal; az alapjátékban nincs fogyás.
 
 **Kész, ha:** a bejárás és a visszatérés során a térkép és a szobák állapotai
-konzisztensek, és a rejtett nyomok nem válnak interaktívvá a fénykúpon kívül.
+konzisztensek, a kitakarás közös, és az utófény vagy szobavilágítás nem teszi
+interaktívvá a rejtett nyomokat aktív kézi fény nélkül.
 
 ### 5. mérföldkő — Reaktív felület, lokalizáció és audio
 
@@ -170,6 +206,8 @@ konzisztensek, és a rejtett nyomok nem válnak interaktívvá a fénykúpon kí
 - [ ] Külön zene- és effekt hangerő, mute és tab-elrejtési szünet.
 - [ ] Billentyűzet-, egér- és touch-kezelések súgója.
 - [ ] Alap hozzáférhetőségi beállítások és fókuszkezelés.
+- [ ] Csökkentett mozgás: rázkódás, forgó örvény és pulzálás helyett
+  visszafogott/statikus jelzések; későbbi filmszerű jelenetek is ezt követik.
 
 **Kész, ha:** minden látható szöveg, hibajelzés és HUD-kulcs lokalizált,
 valamint hang és szünet tab-elrejtéskor is helyesen kezelődik.
@@ -184,6 +222,15 @@ valamint hang és szünet tab-elrejtéskor is helyesen kezelődik.
 - [ ] Több rejtett nyomot igénylő térképdarab.
 - [ ] Környezetvezérelt ajtó vagy zár.
 - [ ] Csapdafigyelmeztetések világítási feltétellel.
+- [ ] Perspektívás rúnacsoportok: validált nézőpont-zóna, célirány,
+  szögtűrés és minden töredék egyidejű megvilágítása.
+- [ ] Külön visszahelyező és végzetes csapdák; a visszahelyezés nem ad vissza
+  időt/állapotot, a kudarc a teljes mentési szabályt használja.
+- [ ] Árnyékkapuk: csak kézi fényre záródnak, játékosra záródás végzetes;
+  előzetes figyelmeztetés és kitakarási/ütközési tesztek.
+- [ ] Közeli, aktív fáklyás interakcióval azonnali és végleges
+  viaszpecsét-/pókháló-eltávolítás.
+- [ ] Feladványállapotok és időzítők mentési/visszaállítási tesztje.
 - [ ] Egymástól függetlenül tesztelhető feladványlogika.
 - [ ] Legalább három rövid, eltérő mechanikájú beépített pálya.
 - [ ] Automatikus pályavalidáció a hozzáférhetetlen cél vagy hiányzó kapcsolat
@@ -235,6 +282,11 @@ játszható, adatok vesztése vagy szerkesztői saját sémák bevezetése nélk
 - [ ] Legalább egy kész, egybefüggő kezdő kampány.
 - [ ] Beépített karakterek és licencdokumentáció.
 - [ ] Kifejezett asset-előkészítési folyamat.
+- [ ] Első játékindításkor automatikus, átugorható, menüből újranézhető
+  variálható intro; mentésbetöltés/újrapróbálás nem indítja.
+- [ ] Küldetésvégi győzelmi tánc és portálátmenet, nem minden ajtóátlépéskor.
+- [ ] Filmszerű jelenetek csökkentett mozgású változata, hang/tween/időzítő
+  leállítása átugráskor és kilépéskor; csak ellenőrzött Phaser 4 API-k.
 - [ ] Teljesítményteszt valódi mobil- és desktop böngészőben.
 - [ ] Betöltési és hibakezelési állapotok.
 - [ ] Mentésverzió és inkompatibilis mentések kezelése.
@@ -261,6 +313,8 @@ buildelhető és telepíthető; a fő játékút végponttól végpontig tesztel
 - [ ] Küldetéscélok, teljes és részleges eredmény jóváhagyott szabályokkal.
 - [ ] Egyszerű imperatív HUD.
 - [ ] Eredményképernyő és E2E tesztek a bejárásra és a befejezésekre.
+- [ ] Küldetésóra, bónuszok, kézi mentés, szobabelépési pillanatkép és
+  teljes visszaállítás; célzott szünet- és mentésbiztonsági tesztek.
 
 ### Sprint C — Adatvezérelt pálya
 
@@ -269,14 +323,19 @@ buildelhető és telepíthető; a fő játékút végponttól végpontig tesztel
   validálása.
 - [ ] `BootScene` és validációs hibák.
 - [ ] Pályabetöltési, kapcsolati és kulcs–ajtó tesztek.
+- [ ] Küldetésidő/bónuszok validálása és verziózott mentésséma.
 
 ## Játéktervezési döntések
 
 Az alapvető döntéseket a [játékmeneti szabályok](./gameplay-rules.hu.md)
-tartalmazzák. A konkrét pályatartalom és a későbbi opcionális
-energiafogyasztás részletei továbbra is tervezést igényelnek.
+tartalmazzák. A részletes [feladványterv](../plan/docs/puzzle-design.md)
+felsorolja a még nyitott finomhangolási és kezelési kérdéseket. A konkrét
+pályaidők, bónuszok és nézőpont-tűrések pályatervezési adatok; nem
+hallgatólagos, minden pályára érvényes konstansok.
 
 ## Következő konkrét lépés
 
 Következhet a **Sprint B** fokozatos megvalósítása: kétirányú szobakapcsolat,
-állapotmegőrzés és a jóváhagyott kulcs–ajtó szabályok, célzott tesztekkel.
+állapotmegőrzés és a jóváhagyott kulcs–ajtó szabályok, majd közös küldetésóra
+és teljes mentés/visszaállítás, célzott tesztekkel. Ezután a 3. mérföldkő
+formalizálja a JSON-adatokat; fény/feladvány és filmszerű látvány később jön.

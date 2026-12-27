@@ -16,8 +16,18 @@ tracked in the [development roadmap](./docs/development-roadmap.md).
 - **Starter Pack Included:** Ships with built-in hand-drawn characters and handcrafted escape-room levels so anyone can play immediately without drawing first.
 - **Flashlight & Invisible Ink Mechanics:**
   - Real-time 2D dynamic lighting (`Phaser 4 Lighting`).
-  - Secret runes, trap warnings, and map fragments appear only when illuminated by your light cone.
-  - A toggleable overview map showing visited rooms and unknown exits.
+  - Both handheld lights reveal secret runes, trap warnings, and map fragments;
+    a 2-second afterglow is visual only. Solid collision obstacles block light.
+  - Previously illuminated ordinary environment remains dimly visible.
+  - An overview map (`Tab`) shows visited rooms and unknown exits; scrolls can
+    reveal additional layouts marked known but unvisited. `M` controls mute.
+- **Timed Missions & Saving:** One shared mission countdown, single-use time
+  bonuses, and persistent full manual saves. Retry restores the manual save or
+  the current room-entry snapshot; pause, map, and transitions freeze simulation.
+- **Puzzle & Cinematic Design:** Perspective runes, respawn/fatal traps, shadow
+  gates, and torch heat interactions. A skippable first-launch intro and
+  mission-ending cinematics support reduced motion. See the
+  [detailed design](./plan/docs/puzzle-design.md) for remaining open details.
 - **Custom Map Maker:** Build, validate, and export/import your own escape-room levels as JSON.
 - **Multilingual:** Full **Hungarian (`hu-HU`)**, **English (`en-US`)**, and **German (`de-DE`)** support with instant runtime switching.
 

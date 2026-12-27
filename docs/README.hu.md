@@ -78,3 +78,9 @@ Az `@/` alias a forráskódban az `src/` mappára mutat, és a TypeScript, a Vit
 - [Magyar fejlesztési ütemterv](./development-roadmap.hu.md)
 - [English development roadmap](./development-roadmap.md)
 - [Játékmeneti szabályok](./gameplay-rules.hu.md)
+- [Feladvány- és látványterv](../plan/docs/puzzle-design.md)
+
+A jóváhagyott új terv még nem a prototípus funkciólistája: közös küldetésóra,
+teljes mentés/visszaállítás, halvány környezeti emlékezet, fénykitakarás, két
+kézi fény és feladványok következnek az ütemterv szerint. A térkép `Tab`,
+a némítás `M`; tekercsek ismeretlen alaprajzokat is felfedhetnek.

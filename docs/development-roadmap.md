@@ -13,6 +13,8 @@
   or finished hand-drawn content yet.
 - The test room is a maze of thin partition walls; the player has a 9 px
   collision radius and 140 px/s movement speed, with a 240 px flashlight range.
+- Newly approved but not implemented: mission countdown, full save/restore,
+  environment memory, occlusion, torch, and puzzles.
 
 ## Planned Gameplay
 
@@ -28,20 +30,30 @@ the mission with a full or partial result.
   connection and return to earlier rooms. Changes already made are preserved
   across transitions.
 - **Room lighting:** an optional switch can turn on lasting room lighting.
-  Hidden clues remain subject to the active-cone interaction rule;
+  Hidden clues remain subject to the active-handheld-light interaction rule;
   room lighting does not automatically replace it.
 - **Map:** the internal representation records every room and connection,
   discovery status, and whether doors are open or closed. The toggleable
-  overview shows rooms discovered by entering them and marks passages toward
-  unknown rooms. There is no separate minimap.
+  overview (`Tab`) shows rooms discovered by entering them and unknown exits.
+  Scrolls may reveal further unknown layouts/secret connections, marked known
+  but unvisited. There is no separate minimap; `M` controls mute.
 - **Mission:** completing the main objective and reaching the exit yields a
   partial result; collecting all optional treasures, clues, and map fragments
   enables a full result.
+- **Time and saving:** a shared countdown runs in standard gameplay, including
+  with light switched off. Starting time and single-use bonuses are level data.
+  Full persistent manual saves are supported; retry falls back to a full
+  mission snapshot taken at the current room's entry.
+- **Light:** previously illuminated environment remains dimly visible, but
+  hidden clues do not. Every solid collision obstacle occludes light; both
+  handheld lights reveal clues. The 2 s afterglow is visual only.
 
 The detailed approved decisions are in the [gameplay rules](./gameplay-rules.md).
 
-A short introductory sequence is planned for later; its content and
-implementation are undecided.
+The [puzzle and visual design](../plan/docs/puzzle-design.md) details the
+6–8 s variable intro and mission transitions. The intro is automatic only on
+first game launch, skippable and replayable from the menu. Implementation
+belongs to polishing, not before the multi-room core loop.
 
 ## Development Principles
 
@@ -90,7 +102,7 @@ automatically, and the bridge is covered by a test.
 - [x] Decide the room view: static, showing the entire room.
 - [x] Add pause and restart for the current room.
   Restart preserves the saved flashlight preference; handling loss of future
-  mission progress still needs to be designed.
+  mission progress follows the approved restore rules in Milestone 2.
 
 **Done when:** the player stops at or avoids obstacles according to the selected
 mode, cannot pass through walls, and the flashlight follows.
@@ -108,11 +120,24 @@ mission.
   approved conditions.
 - [ ] Add an imperative `GameHud` with relevant objectives and status.
 - [ ] Add a result screen, replay, and return-to-menu actions.
+- [ ] Add the shared mission countdown, single-use time bonuses, and timeout.
+- [ ] Freeze the entire simulation in pause menu, hidden tab, map, and
+  transitions.
+- [ ] Add versioned, validated full mission snapshots, room-entry checkpoints, and one persistent
+  manual save per mission with menu resume.
+- [ ] Allow saving in gameplay/pause/map, not results/transitions; show errors
+  explicitly and preserve the previous valid save on failure.
+- [ ] Retry restores the manual save or, if absent, the current room-entry
+  snapshot; clock, inventory, and every room roll back together.
+- [ ] Add simple neutral room transitions; cinematic success is a later task.
 - [ ] Add E2E tests for key → door → next room → return and for both full and
   partial completion.
+- [ ] Add focused clock, bonus, save, and restore tests, especially consumed
+  key/open door consistency and resume after closing the browser.
 
 **Done when:** both rooms can be traversed in either direction, their states
-remain correct on return, and both mission results are tested.
+remain correct on return, and both mission results, the shared countdown, and
+full save/restore are tested.
 
 ### Milestone 3 — Validated Level Data
 
@@ -122,6 +147,10 @@ remain correct on return, and both mission results are tested.
 - [ ] Add `public/levels/`.
 - [ ] Represent rooms, connected doors, keys, switches, walls, player spawn,
   and mission objectives in JSON.
+- [ ] Add positive mission duration, positive time bonuses, and unique
+  object references.
+- [ ] Adapt the versioned, validated Milestone 2 save schema to JSON levels,
+  including level identity and explicit incompatible-save handling.
 - [ ] Validate connections, key–door references, and the in-room key rule;
   report invalid or missing references.
 - [ ] Add `BootScene` and asynchronous level loading.
@@ -141,13 +170,21 @@ enters gameplay through silent defaults or an uncaught crash.
 - [ ] Display the full map according to approved discovery rules.
 - [ ] Mark passages leading toward unknown adjacent rooms.
 - [ ] Test undiscovered and discovered rooms and changes to known door states.
-- [ ] Restrict hidden clue visibility and interaction to the active light cone.
+- [ ] Share occlusion between rendering and logic: walls, closed doors, and
+  every solid collision obstacle.
+- [ ] Add dim environment memory, separate from hidden clues and map
+  discovery; test room transitions and save/restore.
+- [ ] Add both handheld lights: 240 px flashlight cone and 140 px radial
+  torch; aura/room lighting do not reveal clues.
+- [ ] Make hidden clues interactive in active handheld light; 2 s afterglow
+  is visual only. Test pausing, occlusion, and light switching.
+- [ ] Show scroll-assigned unknown layouts/secret connections, marking known
+  but unvisited rooms separately.
 - [ ] Display rooms as discovered on the map when entered.
-- [ ] Consider flashlight energy, drain, and recharging only for a later
-  optional mode with approved detailed rules; standard gameplay has no drain.
 
 **Done when:** map and room states remain consistent during exploration and
-return visits, and hidden clues are not interactive outside the cone.
+return visits, occlusion is shared, and neither afterglow nor room lighting
+makes hidden clues interactive without active handheld light.
 
 ### Milestone 5 — Responsive UI, Localization, and Audio
 
@@ -161,6 +198,8 @@ languages.
 - [ ] Add independent music/effects volume, mute, and hidden-tab pausing.
 - [ ] Add controls help for keyboard, mouse, and touch.
 - [ ] Add baseline accessibility settings and focus management.
+- [ ] Add reduced motion: subdued/static alternatives to shaking, spinning
+  portals, and pulsing; later cinematic scenes must follow this setting too.
 
 **Done when:** every visible string and HUD key is localized and audio/pause
 state remains correct when the tab is hidden.
@@ -175,6 +214,15 @@ building blocks.
 - [ ] Add map fragments requiring multiple clues.
 - [ ] Add environment-controlled doors or locks.
 - [ ] Add illuminated trap warnings.
+- [ ] Add perspective rune groups with validated viewpoint zone, target
+  direction/angular tolerance, and simultaneous illumination of all fragments.
+- [ ] Add separate respawn/fatal traps; respawn does not replenish time or
+  restore state, while failure follows the full save/restore rule.
+- [ ] Add shadow gates closing only under handheld light; closing onto the
+  player is fatal, with advance warning and occlusion/collision tests.
+- [ ] Add instant, permanent wax seal/web removal by nearby interaction in
+  active torchlight.
+- [ ] Test save/restore of puzzle states and timers.
 - [ ] Keep puzzle logic independently testable.
 - [ ] Add at least three short levels with distinct mechanics.
 - [ ] Add static level validation for unreachable goals or missing links when
@@ -227,6 +275,12 @@ data loss or a separate editor-only schema.
 - [ ] Add one complete starter campaign.
 - [ ] Add starter characters and license documentation.
 - [ ] Define an asset-preparation workflow.
+- [ ] Add a variable intro, automatic only on first game launch, skippable
+  and replayable from the menu; loading/retry must not trigger it.
+- [ ] Add mission-ending victory dance and portal transition, not at every
+  ordinary door.
+- [ ] Add reduced-motion cinematics and stop audio/tweens/timers on skip and
+  exit; use only verified Phaser 4 APIs.
 - [ ] Profile real mobile and desktop browsers.
 - [ ] Add loading and failure states.
 - [ ] Add save versions and incompatible-save handling.
@@ -253,6 +307,8 @@ project, and the main gameplay path is tested end to end.
 - [ ] Add mission objectives and full and partial results using approved rules.
 - [ ] Add a simple imperative HUD.
 - [ ] Add result UI and E2E tests for traversal and completion.
+- [ ] Add mission countdown, bonuses, manual save, room-entry snapshots, and
+  full restore, with focused pause/save-safety tests.
 
 ### Sprint C — Data-Driven Level
 
@@ -260,14 +316,18 @@ project, and the main gameplay path is tested end to end.
 - [ ] Move the first multi-room level into JSON and validate the key rule.
 - [ ] Add `BootScene` and validation errors.
 - [ ] Add loading, connection, and key–door tests.
+- [ ] Validate mission time/bonuses and add a versioned save schema.
 
 ## Design Decisions
 
 The core decisions are documented in the [gameplay rules](./gameplay-rules.md).
-Individual level content and the details of any later optional energy drain
-still need design work.
+The detailed [puzzle design](../plan/docs/puzzle-design.md) lists remaining
+tuning and control questions. Specific mission durations, bonuses, and
+viewpoint tolerances are level-design data, not implicit universal constants.
 
 ## Immediate Next Step
 
 Continue incrementally with **Sprint B**: two-way room connections, persistent
-room state, and the approved key and door rules, with focused tests.
+room state, and the approved key and door rules, followed by the shared
+mission countdown and full save/restore, with focused tests. Milestone 3 then
+formalizes JSON data; lighting/puzzles and cinematics follow later.
