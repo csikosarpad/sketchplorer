@@ -6,8 +6,9 @@
 - Phaser 4 canvas at a fixed 1280×720 virtual resolution.
 - One dark `ExploreScene` with a mouse-controlled cone light.
 - Basic Zustand persistence.
+- Pause, resume, and room restart controls in three languages.
 - Working strict TypeScript, Vitest, Vite build, and Playwright smoke test.
-- A keyboard-controlled player, room-boundary and interior obstacle collisions;
+- A keyboard- and mouse-controlled player, room-boundary and interior obstacle collisions;
   no touch controls, level loading, puzzles, HUD, audio, or finished hand-drawn
   content yet.
 
@@ -75,13 +76,16 @@ automatically, and the bridge is covered by a test.
 - [x] Add the `Explorer` player entity.
 - [ ] Add WASD, arrow-key, and touch movement.
   Keyboard controls are implemented; touch controls remain.
+- [x] Add click-to-move with obstacle avoidance in the current room.
 - [x] Use time-step-independent Arcade Physics velocity for movement.
 - [x] Add Arcade Physics and room-boundary collisions.
   Both rectangular obstacles and the circular obstacle are also collidable.
 - [x] Anchor the flashlight to the player.
 - [ ] Rotate the cone toward mouse or touch input.
 - [ ] Decide camera-follow versus static-room behavior with a first test room.
-- [ ] Add pause and restart.
+- [x] Add pause and restart for the current room.
+  Restart preserves the saved flashlight preference; handling loss of future
+  mission progress still needs to be designed.
 
 **Done when:** the player can reach every intended point, cannot pass through
 walls, and the flashlight follows the player continuously.

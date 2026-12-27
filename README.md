@@ -85,11 +85,18 @@ pnpm dev
 ```
 
 The starter opens `ExploreScene`, a dark 1280×720 room. Move the explorer with
-WASD or the arrow keys and aim the flashlight with the mouse. Arcade Physics
+WASD or the arrow keys, or click a destination with the left mouse button.
+Mouse navigation goes around the current room's obstacles; a click on a wall
+or obstacle selects a nearby safe point. A movement key cancels the route,
+and pausing preserves it. Aim the flashlight with the mouse. Arcade Physics
 keeps the explorer within the room and prevents walking through the interior
 obstacles. Touch controls are not yet implemented. The scene owns all per-frame
 rendering and input; React only owns the Phaser lifecycle, while the persistent
 Zustand store owns the flashlight preference.
+Use the in-game Pause/Resume and Restart buttons to control the scene. Restart
+returns the explorer to the starting position without changing the saved
+flashlight preference. The buttons use the browser's preferred supported
+language (Hungarian, English or German).
 The typed game bridge synchronizes that preference into the scene without a
 direct dependency on the store. Game-to-store events are still planned.
 If WebGL is unavailable, the game displays an error in Hungarian, German or

@@ -1,12 +1,16 @@
 import Phaser from 'phaser';
 
+import type { Point2D } from '../../types';
 import { movementVelocity } from './movement';
 
-const RADIUS = 14;
+export const EXPLORER_RADIUS = 14;
 const SPEED = 220;
+const WAYPOINT_TOLERANCE = 4;
 
 export class Explorer {
   public readonly body: Phaser.Physics.Arcade.Body;
+  private path: Point2D[] = [];
+  private pathIndex = 0;
   private readonly keys: {
     up: Phaser.Input.Keyboard.Key;
     down: Phaser.Input.Keyboard.Key;
@@ -19,7 +23,7 @@ export class Explorer {
   };
 
   public constructor(scene: Phaser.Scene, x: number, y: number) {
-    const marker = scene.add.circle(x, y, RADIUS, 0xd4b889, 1)
+    const marker = scene.add.circle(x, y, EXPLORER_RADIUS, 0xd4b889, 1)
       .setStrokeStyle(3, 0x05070b, 1)
       .setDepth(2);
     scene.physics.add.existing(marker);
@@ -29,7 +33,7 @@ export class Explorer {
     }
 
     this.body = marker.body;
-    this.body.setCircle(RADIUS).setCollideWorldBounds(true);
+    this.body.setCircle(EXPLORER_RADIUS).setCollideWorldBounds(true);
 
     const keyboard = scene.input.keyboard;
     if (!keyboard) {
@@ -56,12 +60,41 @@ export class Explorer {
     return this.body.center.y;
   }
 
-  public update(): void {
+  public setPath(path: Point2D[]): void {
+    this.path = path;
+    this.pathIndex = 0;
+  }
+
+  public cancelPath(): void {
+    this.path = [];
+    this.pathIndex = 0;
+    this.body.setVelocity(0, 0);
+  }
+
+  public update(delta: number): boolean {
     const horizontal = Number(this.keys.right.isDown || this.keys.d.isDown)
       - Number(this.keys.left.isDown || this.keys.a.isDown);
     const vertical = Number(this.keys.down.isDown || this.keys.s.isDown)
       - Number(this.keys.up.isDown || this.keys.w.isDown);
-    const velocity = movementVelocity(horizontal, vertical, SPEED);
+    const manual = this.keys.up.isDown || this.keys.down.isDown
+      || this.keys.left.isDown || this.keys.right.isDown
+      || this.keys.w.isDown || this.keys.a.isDown || this.keys.s.isDown || this.keys.d.isDown;
+    if (manual) {
+      this.path = [];
+      this.pathIndex = 0;
+    }
+
+    while (!manual && this.pathIndex < this.path.length
+      && Math.hypot(this.path[this.pathIndex].x - this.x, this.path[this.pathIndex].y - this.y) <= WAYPOINT_TOLERANCE) {
+      this.pathIndex += 1;
+    }
+    const waypoint = !manual ? this.path[this.pathIndex] : undefined;
+    const distance = waypoint ? Math.hypot(waypoint.x - this.x, waypoint.y - this.y) : 0;
+    const speed = waypoint ? Math.min(SPEED, distance * 1000 / Math.max(delta, 1000 / 60)) : SPEED;
+    const velocity = waypoint
+      ? movementVelocity(waypoint.x - this.x, waypoint.y - this.y, speed)
+      : movementVelocity(horizontal, vertical, SPEED);
     this.body.setVelocity(velocity.x, velocity.y);
+    return manual;
   }
 }

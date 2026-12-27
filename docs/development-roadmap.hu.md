@@ -6,8 +6,9 @@
 - Phaser 4 vászon 1280×720 virtuális felbontással.
 - Egy sötét `ExploreScene` egérrel irányítható kúpfénnyel.
 - Alap Zustand perzisztencia.
+- Háromnyelvű szünet, folytatás és szobai újrakezdés.
 - Működő strict TypeScript, Vitest, Vite build és Playwright füstteszt.
-- Van billentyűzettel mozgatható játékos, szobahatár- és belső
+- Van billentyűzettel és egérkattintással mozgatható játékos, szobahatár- és belső
   akadályütközés; érintéses irányítás, pályabetöltés, feladvány, HUD, hang és
   valódi rajzolt tartalom még nincs.
 
@@ -81,6 +82,7 @@ automatikusan futtatható, és az eseményhídot teszt bizonyítja.
 - [x] `Explorer` játékos-entitás létrehozása.
 - [ ] WASD/nyílbillentyű és érintéses mozgás.
   A billentyűzetes irányítás elkészült; az érintéses még hátravan.
+- [x] Egérkattintásos mozgás a jelenlegi szobában, akadálykerüléssel.
 - [x] Időlépéstől független mozgás az Arcade Physics sebességével.
 - [x] Arcade Physics és szobahatár-ütközés.
   A meglévő két téglalap és a kör alakú akadály is ütközik.
@@ -88,7 +90,9 @@ automatikusan futtatható, és az eseményhídot teszt bizonyítja.
 - [ ] Fénykúp forgatása az egér vagy érintés irányába.
 - [ ] Döntés a statikus vagy kamerával követett szobanézetről az első
   tesztpálya alapján.
-- [ ] Pause és újrakezdés.
+- [x] Pause és újrakezdés a jelenlegi szobában.
+  Az újrakezdés a mentett lámpabeállítást megőrzi; későbbi küldetésállapot
+  elvesztésének kezelését még meg kell tervezni.
 
 **Kész, ha:** a játékos akadályoktól függetlenül elér minden kívánt pontot,
 falba nem tud áthaladni, és a lámpa végig a játékossal mozog.

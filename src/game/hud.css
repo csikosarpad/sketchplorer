@@ -1,0 +1,32 @@
+.game-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  & .game-hud-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    padding: 0.5rem;
+    color: #fff;
+    font-size: 0.875rem;
+  }
+
+  & button {
+    min-height: 2rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid #8794a8;
+    border-radius: 0.25rem;
+    color: #fff;
+    background: #111a28;
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
+  }
+}

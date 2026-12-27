@@ -150,6 +150,155 @@ async function holdMovement(page: Page, key: string, duration: number): Promise<
   await page.keyboard.up(key);
 }
 
+test('navigates around obstacles by mouse and lets the keyboard take over', async ({ page }) => {
+  test.setTimeout(90000);
+  const runtimeErrors = collectRuntimeErrors(page);
+  await page.goto('/');
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveCount(1);
+  await expect.poll(async () => (await explorerPosition(page))?.x ?? 0).toBeGreaterThan(0.49);
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error('Unable to locate the game canvas');
+  const clickWorld = async (x: number, y: number) => {
+    await page.mouse.click(bounds.x + bounds.width * x / 1280, bounds.y + bounds.height * y / 720);
+  };
+  const distanceTo = async (x: number, y: number) => {
+    const position = await explorerPosition(page);
+    return position ? Math.hypot(position.x * 1280 - x, position.y * 720 - y) : Infinity;
+  };
+
+  await clickWorld(1000, 600);
+  await expect.poll(async () => (await explorerPosition(page))?.x ?? 0).toBeGreaterThan(0.52);
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  const paused = await explorerPosition(page);
+  await page.waitForTimeout(500);
+  const stillPaused = await explorerPosition(page);
+  if (!paused || !stillPaused) throw new Error('Unable to find the paused explorer');
+  expect(Math.hypot(
+    (stillPaused.x - paused.x) * 1280,
+    (stillPaused.y - paused.y) * 720,
+  )).toBeLessThan(2);
+  await page.getByRole('button', { name: 'Resume', exact: true }).click();
+  await expect.poll(() => distanceTo(1000, 600), { timeout: 35000 }).toBeLessThan(8);
+
+  await clickWorld(1000, 500);
+  await expect.poll(() => distanceTo(1000, 449.9), { timeout: 35000 }).toBeLessThan(8);
+
+  await clickWorld(200, 600);
+  await holdMovement(page, 'w', 400);
+  const afterKeyboard = await explorerPosition(page);
+  if (!afterKeyboard) throw new Error('Unable to find the explorer after keyboard input');
+  expect(afterKeyboard.y * 720).toBeLessThan(430);
+  await page.waitForTimeout(800);
+  const stopped = await explorerPosition(page);
+  if (!stopped) throw new Error('Unable to find the stopped explorer');
+  expect(Math.hypot(
+    (stopped.x - afterKeyboard.x) * 1280,
+    (stopped.y - afterKeyboard.y) * 720,
+  )).toBeLessThan(2);
+  await clickWorld(200, 600);
+  await page.getByRole('button', { name: 'Restart', exact: true }).click();
+  await expect.poll(() => distanceTo(640, 360)).toBeLessThan(2);
+  await page.waitForTimeout(500);
+  expect(await distanceTo(640, 360)).toBeLessThan(2);
+  expect(runtimeErrors).toEqual([]);
+});
+
+test('pauses, resumes and restarts the scene without retaining movement', async ({ page }) => {
+  test.setTimeout(60000);
+  const runtimeErrors = collectRuntimeErrors(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'languages', {
+      configurable: true,
+      value: ['en-US'],
+    });
+  });
+  await page.goto('/');
+  await expect(page.locator('canvas')).toHaveCount(1);
+  await expect.poll(async () => (await explorerPosition(page))?.x ?? 0).toBeGreaterThan(0.49);
+  await holdMovement(page, 'd', 600);
+  const beforePause = await explorerPosition(page);
+  if (!beforePause) {
+    throw new Error('Unable to find the explorer before pausing');
+  }
+  expect(beforePause.x * 1280).toBeGreaterThan(670);
+
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Paused');
+  const pausedPosition = await explorerPosition(page);
+  const pausedFrame = await page.locator('canvas').screenshot();
+  await holdMovement(page, 'd', 800);
+  const stillPausedFrame = await page.locator('canvas').screenshot();
+  const stillPaused = await explorerPosition(page);
+  if (!pausedPosition || !stillPaused) {
+    throw new Error('Unable to find the paused explorer');
+  }
+  expect(Math.abs(stillPaused.x - pausedPosition.x) * 1280).toBeLessThan(1);
+  const changedPixels = await page.evaluate(async ([first, second]) => {
+    const images = await Promise.all([first, second].map(async (data) =>
+      createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob())));
+    const canvas = new OffscreenCanvas(images[0].width, images[0].height);
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) {
+      throw new Error('Unable to compare paused frames');
+    }
+    const top = Math.ceil(canvas.height * 0.1);
+    const height = canvas.height - top;
+    context.drawImage(images[0], 0, 0);
+    const before = context.getImageData(0, top, canvas.width, height).data;
+    context.drawImage(images[1], 0, 0);
+    const after = context.getImageData(0, top, canvas.width, height).data;
+    let changed = 0;
+    for (let index = 0; index < before.length; index += 4) {
+      if (before[index] !== after[index] || before[index + 1] !== after[index + 1]
+        || before[index + 2] !== after[index + 2]) {
+        changed += 1;
+      }
+    }
+    return changed;
+  }, [pausedFrame.toString('base64'), stillPausedFrame.toString('base64')]);
+  expect(changedPixels).toBe(0);
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'languages', {
+      configurable: true,
+      value: ['hu-HU'],
+    });
+    window.dispatchEvent(new Event('languagechange'));
+  });
+  await expect(page.getByRole('status')).toHaveText('Szüneteltetve');
+  await page.getByRole('button', { name: 'Folytatás' }).click();
+  await expect(page.getByRole('status')).toBeEmpty();
+  const resumedPosition = await explorerPosition(page);
+  if (!resumedPosition) {
+    throw new Error('Unable to find the resumed explorer');
+  }
+  expect(Math.abs(resumedPosition.x - stillPaused.x) * 1280).toBeLessThan(1);
+
+  await holdMovement(page, 'a', 500);
+  const movedAgain = await explorerPosition(page);
+  if (!movedAgain) {
+    throw new Error('Unable to find the explorer after resuming');
+  }
+  expect(movedAgain.x * 1280).toBeLessThan(resumedPosition.x * 1280 - 20);
+  await page.getByRole('button', { name: 'Szünet', exact: true }).click();
+  await page.getByRole('button', { name: 'Újrakezdés' }).click();
+  await expect(page.getByRole('button', { name: 'Szünet', exact: true })).toHaveCount(1);
+  await expect(page.locator('.game-hud')).toHaveCount(1);
+  await expect.poll(async () => {
+    const position = await explorerPosition(page);
+    return position ? Math.abs(position.x * 1280 - 640) : Infinity;
+  }).toBeLessThan(2);
+  await holdMovement(page, 'd', 500);
+  await page.getByRole('button', { name: 'Újrakezdés' }).click();
+  await expect(page.locator('.game-hud')).toHaveCount(1);
+  await expect.poll(async () => {
+    const position = await explorerPosition(page);
+    return position ? Math.abs(position.x * 1280 - 640) : Infinity;
+  }).toBeLessThan(2);
+  expect(runtimeErrors).toEqual([]);
+});
+
 test('collides with both obstacle shapes and can walk around them', async ({ page }) => {
   test.setTimeout(90000);
   const runtimeErrors = collectRuntimeErrors(page);
@@ -301,6 +450,7 @@ test('renders the exploration scene with WebGL without runtime errors', async ({
   await page.goto('/');
 
   const canvas = page.locator('canvas');
+  await expect(canvas).toHaveCount(1);
   await expect(canvas).toBeVisible();
 
   const webglVersion = await canvas.evaluate((element) => {
@@ -364,6 +514,7 @@ test('keeps the fixed game resolution and fits the canvas at different viewports
   await page.goto('/');
 
   const canvas = page.locator('canvas');
+  await expect(canvas).toHaveCount(1);
   await expect(canvas).toBeVisible();
   const viewportSizes = [
     { width: 1280, height: 720 },

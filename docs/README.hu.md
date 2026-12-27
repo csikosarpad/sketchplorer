@@ -12,10 +12,17 @@
 - Függőségek telepítése: `pnpm install`.
 - Fejlesztői szerver indítása: `pnpm dev`.
 - Az 1280×720-as kezdő szobát a `src/game/scenes/ExploreScene.ts` tartalmazza.
-  A játékos WASD-vel vagy a nyilakkal mozog, a fénykúp az egér irányát követi.
+  A játékos WASD-vel, a nyilakkal vagy bal egérkattintással mozog, a fénykúp
+  az egér irányát követi. Az egérrel választott cél felé megkerüli a jelenlegi
+  szoba akadályait; falra vagy akadályra kattintva egy közeli biztonságos pont
+  a cél. A mozgásbillentyű megszakítja az útvonalat, a szünet megőrzi azt.
   Az Arcade Physics a szoba határain belül tartja a játékost, és megakadályozza
   az áthaladást a belső akadályokon. Érintéses irányítás még nincs. Nincs
   képkockánkénti React-frissítés.
+- A játék felületén szüneteltethető és folytatható a jelenet, illetve
+  újrakezdhető a szoba. Az újrakezdés visszahelyezi a játékost, de a mentett
+  lámpabeállítást nem módosítja. A gombok a böngésző támogatott nyelvét
+  használják.
 - A `src/components/PhaserCanvas.tsx` a Phaser-játék életciklusát kezeli.
 - A mentett lámpabeállítás a `src/store/gameStore.ts` állományban található.
 - A típusos játékhíd a lámpabeállítást továbbítja a jelenetnek közvetlen

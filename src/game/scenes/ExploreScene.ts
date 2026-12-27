@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
 
 import type { FlashlightConfiguration, GameBridge, GameViewport } from '../../types';
-import { Explorer } from '../entities/Explorer';
+import { EXPLORER_RADIUS, Explorer } from '../entities/Explorer';
+import { GameHud } from '../GameHud';
+import { RoomNavigator } from '../navigation';
+import { ROOM_BOUNDS, ROOM_CIRCLES, ROOM_RECTANGLES } from '../roomGeometry';
 
 const VIEWPORT: GameViewport = {
   width: 1280,
@@ -19,15 +22,13 @@ const FLASHLIGHT: FlashlightConfiguration = {
 
 const LIGHT_FLICKER_RATE = 4.8;
 const LIGHT_FLICKER_DEPTH = 0.025;
-const ROOM_OBSTACLES = [
-  { x: 160, y: 128, width: 220, height: 72 },
-  { x: 860, y: 470, width: 260, height: 78 },
-];
-const ROUND_OBSTACLE = { x: 934, y: 178, radius: 46 };
 
 export class ExploreScene extends Phaser.Scene {
   private explorer: Explorer | undefined;
   private flashlight: Phaser.GameObjects.Light | undefined;
+  private hud: GameHud | undefined;
+  private navigator: RoomNavigator | undefined;
+  private paused = false;
   private elapsedSeconds = 0;
   private unsubscribeBridge: (() => void) | undefined;
 
@@ -39,10 +40,16 @@ export class ExploreScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(0x020309);
     this.lights.enable().setAmbientColor(0x030409);
 
-    this.physics.world.setBounds(46, 46, VIEWPORT.width - 92, VIEWPORT.height - 92);
+    this.physics.world.setBounds(ROOM_BOUNDS.x, ROOM_BOUNDS.y, ROOM_BOUNDS.width, ROOM_BOUNDS.height);
     const explorer = new Explorer(this, FLASHLIGHT.origin.x, FLASHLIGHT.origin.y);
     this.explorer = explorer;
     this.createRoom(explorer);
+    this.navigator = new RoomNavigator({
+      bounds: ROOM_BOUNDS,
+      rectangles: ROOM_RECTANGLES,
+      circles: ROOM_CIRCLES,
+    }, EXPLORER_RADIUS);
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, this.handlePointerDown, this);
 
     this.flashlight = this.lights.addConeLight(
       FLASHLIGHT.origin.x,
@@ -59,7 +66,13 @@ export class ExploreScene extends Phaser.Scene {
       this.flashlight?.setVisible(enabled);
     });
 
+    const parent = this.game.canvas.parentElement;
+    if (!parent) {
+      throw new Error('Unable to attach the game HUD');
+    }
+    this.hud = new GameHud(parent, this.togglePause, () => this.scene.restart());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
+    this.events.once(Phaser.Scenes.Events.DESTROY, this.handleShutdown, this);
   }
 
   public update(_time: number, delta: number): void {
@@ -67,7 +80,9 @@ export class ExploreScene extends Phaser.Scene {
       return;
     }
 
-    this.explorer.update();
+    if (this.explorer.update(delta)) {
+      this.hud?.setNavigationError(false);
+    }
     this.flashlight.setPosition(this.explorer.x, this.explorer.y);
     if (!this.flashlight.visible) {
       return;
@@ -106,7 +121,7 @@ export class ExploreScene extends Phaser.Scene {
     }
 
     room.fillStyle(0x111720, 1);
-    for (const obstacle of ROOM_OBSTACLES) {
+    for (const obstacle of ROOM_RECTANGLES) {
       room.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
       const body = this.physics.add.staticBody(
         obstacle.x, obstacle.y, obstacle.width, obstacle.height,
@@ -114,17 +129,56 @@ export class ExploreScene extends Phaser.Scene {
       this.physics.add.collider(explorer.body, body);
     }
 
-    const { x, y, radius } = ROUND_OBSTACLE;
-    room.fillCircle(x, y, radius).setLighting(true);
-    const body = this.physics.add.staticBody(x - radius, y - radius);
-    body.setCircle(radius);
-    this.physics.add.collider(explorer.body, body);
+    for (const { x, y, radius } of ROOM_CIRCLES) {
+      room.fillCircle(x, y, radius);
+      const body = this.physics.add.staticBody(x - radius, y - radius);
+      body.setCircle(radius);
+      this.physics.add.collider(explorer.body, body);
+    }
+    room.setLighting(true);
+  }
+
+  private handlePointerDown(pointer: Phaser.Input.Pointer): void {
+    if (pointer.wasTouch || pointer.button !== 0 || !this.explorer || !this.navigator) {
+      return;
+    }
+    pointer.updateWorldPoint(this.cameras.main);
+    const path = this.navigator.findPath(
+      { x: this.explorer.x, y: this.explorer.y },
+      { x: pointer.worldX, y: pointer.worldY },
+    );
+    if (path) {
+      this.explorer.setPath(path);
+    } else {
+      this.explorer.cancelPath();
+    }
+    this.hud?.setNavigationError(path === null);
   }
 
   private handleShutdown(): void {
+    this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
+    this.events.off(Phaser.Scenes.Events.DESTROY, this.handleShutdown, this);
+    this.input.off(Phaser.Input.Events.POINTER_DOWN, this.handlePointerDown, this);
     this.unsubscribeBridge?.();
     this.unsubscribeBridge = undefined;
+    this.hud?.destroy();
+    this.hud = undefined;
     this.flashlight = undefined;
     this.explorer = undefined;
+    this.navigator = undefined;
+    this.paused = false;
+    this.elapsedSeconds = 0;
   }
+
+  private readonly togglePause = (): void => {
+    this.paused = !this.paused;
+    this.explorer?.body.setVelocity(0, 0);
+    this.input.keyboard?.resetKeys();
+    if (this.paused) {
+      this.scene.pause();
+    } else {
+      this.scene.resume();
+    }
+    this.hud?.setPaused(this.paused);
+  };
 }
