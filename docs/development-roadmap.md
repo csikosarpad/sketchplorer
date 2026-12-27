@@ -14,6 +14,9 @@
 - A separately launched, validated JSON two-room traversal prototype supports
   key collection, single-use unlocking, shared open-door state, and backtracking.
   The original maze remains available; this is not a complete mission yet.
+- Persistent room-light switches, a required relic and optional treasure,
+  an objective-gated exit, partial/full results, and fresh replay are implemented.
+  Clock and saving are still absent, so Milestone 2 is not complete.
 - The test room is a maze of thin partition walls; the player has a 9 px
   collision radius and 140 px/s movement speed, with a 240 px flashlight range.
 - Newly approved but not implemented: mission countdown, full save/restore,
@@ -118,12 +121,13 @@ mission.
 - [x] Build at least two connected rooms with walls, obstacles, and doors.
 - [x] Find a key and unlock its matching door under the rule above.
 - [x] Travel through the door and back, preserving door, key, and room state.
-- [ ] Add a discoverable switch and lighting to an explored room.
-- [ ] Add simple mission objectives and full or partial completion using
+- [x] Add a discoverable switch and lighting to an explored room.
+- [x] Add simple mission objectives and full or partial completion using
   approved conditions.
-- [ ] Add an imperative `GameHud` with relevant objectives and status.
-  Room/inventory/open-door/visited counts exist; objectives and clock are pending.
-- [ ] Add a result screen, replay, and return-to-menu actions.
+- [x] Add an imperative `GameHud` with relevant objectives and status.
+  Room/inventory/door/discovery/objective/treasure/lighting exist; clock is later.
+- [x] Add a result screen, replay, and return-to-menu actions.
+  The current menu destination is the test maze; a full main menu is Milestone 5.
 - [ ] Add the shared mission countdown, single-use time bonuses, and timeout.
 - [ ] Freeze the entire simulation in pause menu, hidden tab, map, and
   transitions.
@@ -134,7 +138,7 @@ mission.
 - [ ] Retry restores the manual save or, if absent, the current room-entry
   snapshot; clock, inventory, and every room roll back together.
 - [ ] Add simple neutral room transitions; cinematic success is a later task.
-- [ ] Add E2E tests for key → door → next room → return and for both full and
+- [x] Add E2E tests for key → door → next room → return and for both full and
   partial completion.
 - [ ] Add focused clock, bonus, save, and restore tests, especially consumed
   key/open door consistency and resume after closing the browser.
@@ -148,7 +152,7 @@ full save/restore are tested.
 **Goal:** Decouple gameplay from the first hand-authored level.
 
 - [ ] Add a shared Zod level schema.
-  A rooms/keys/doors subset schema supports this slice; the full mission schema
+  A rooms/keys/doors/switches/objectives/treasure/exit subset supports this slice; the full mission schema
   remains to be built.
 - [x] Add `public/levels/`.
 - [ ] Represent rooms, connected doors, keys, switches, walls, player spawn,
@@ -309,11 +313,11 @@ project, and the main gameplay path is tested end to end.
 
 ### Sprint B — Complete Loop
 
-- [ ] Add two connected rooms, a keyed door, and two-way transitions.
-- [ ] Add a room switch, lighting, and preserved room state.
-- [ ] Add mission objectives and full and partial results using approved rules.
-- [ ] Add a simple imperative HUD.
-- [ ] Add result UI and E2E tests for traversal and completion.
+- [x] Add two connected rooms, a keyed door, and two-way transitions.
+- [x] Add a room switch, lighting, and preserved room state.
+- [x] Add mission objectives and full and partial results using approved rules.
+- [x] Add a simple imperative HUD.
+- [x] Add result UI and E2E tests for traversal and completion.
 - [ ] Add mission countdown, bonuses, manual save, room-entry snapshots, and
   full restore, with focused pause/save-safety tests.
 
@@ -334,7 +338,7 @@ viewpoint tolerances are level-design data, not implicit universal constants.
 
 ## Immediate Next Step
 
-Continue **Sprint B**: the first two-way room/key/door slice is implemented.
-Room switches/objectives come next, followed by the shared
+Continue **Sprint B**: room/key/door state, switches, objectives, and results are implemented.
+Next come the shared
 mission countdown and full save/restore, with focused tests. Milestone 3 then
 formalizes JSON data; lighting/puzzles and cinematics follow later.

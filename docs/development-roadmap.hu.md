@@ -14,6 +14,9 @@
 - Külön indítható, validált JSON-ből betöltött két szobás bejárási prototípus:
   kulcsfelvétel, egyszeri kulcselhasználás, közös nyitott ajtóállapot és visszatérés.
   A tesztlabirintus megmaradt; ez még nem teljes küldetés.
+- Tartós szobavilágítási kapcsolók, kötelező ereklye és opcionális kincs,
+  főcélhoz kötött kijárat, részleges/teljes eredmény és friss újrajátszás.
+  Óra és mentés még nincs, így a teljes 2. mérföldkő továbbra sincs kész.
 - A tesztszoba vékony válaszfalakból álló labirintus; a játékos ütközési
   sugara 9 px, sebessége 140 px/s, a fénykúp hatótávja 240 px.
 - Az alábbi új döntések még nem implementáltak: küldetésóra, teljes
@@ -127,12 +130,13 @@ küldetésként befejezhető legyen.
   szerint.
 - [x] Átlépés az ajtón és visszatérés; az ajtó, a kulcs és a szobák állapotának
   megőrzése.
-- [ ] Felfedezett szobában megtalálható kapcsoló és szobavilágítás.
-- [ ] Egyszerű küldetéscélok és teljes vagy részleges befejezés a jóváhagyott
+- [x] Felfedezett szobában megtalálható kapcsoló és szobavilágítás.
+- [x] Egyszerű küldetéscélok és teljes vagy részleges befejezés a jóváhagyott
   feltételek szerint.
-- [ ] Imperatív `GameHud` a releváns célok és állapotok kijelzésével.
-  Szoba/leltár/nyitott ajtó és bejártság kijelzése elkészült; cél és óra még nincs.
-- [ ] Eredményképernyő, újrajátszás és visszatérés a menübe.
+- [x] Imperatív `GameHud` a releváns célok és állapotok kijelzésével.
+  Szoba/leltár/ajtó/bejártság/cél/kincs/világítás elkészült; az óra később bővíti.
+- [x] Eredményképernyő, újrajátszás és visszatérés a menübe.
+  A jelenlegi menücél a tesztlabirintus; teljes főmenü az 5. mérföldkőben készül.
 - [ ] Közös küldetésóra és egyszer felvehető időbónuszok; lejárati kudarc.
 - [ ] Teljes szimuláció szüneteltetése szünetmenüben, háttérlapon, térképen
   és átmenetek alatt.
@@ -143,7 +147,7 @@ küldetésként befejezhető legyen.
 - [ ] Újrapróbálás a kézi mentésre, hiányában az aktuális szobabelépési
   pillanatképre; óra, leltár és minden szoba együtt áll vissza.
 - [ ] Egyszerű semleges szobaváltás; a filmszerű sikerjelenet későbbi feladat.
-- [ ] E2E tesztek a kulcs → ajtó → másik szoba → visszatérés útvonalra és a
+- [x] E2E tesztek a kulcs → ajtó → másik szoba → visszatérés útvonalra és a
   teljes, illetve részleges befejezésre.
 - [ ] Célzott óra-, bónusz-, mentés- és visszaállítási tesztek, különösen
   elfogyasztott kulcs/nyitott ajtó konzisztenciára és böngésző utáni folytatásra.
@@ -157,7 +161,7 @@ időlimit és a teljes mentés/visszaállítás tesztelt.
 **Cél:** A játéklogika elválik az első, kézzel szerkesztett pályától.
 
 - [ ] Közös Zod pályaséma létrehozása.
-  A bejárási szelet szobák/kulcsok/ajtók részhalmaz-sémája már működik;
+  A szoba/kulcs/ajtó/kapcsoló/cél/kincs/kijárat részhalmaz-sémája már működik;
   a teljes küldetésséma még hátravan.
 - [x] `public/levels/` bevezetése.
 - [ ] Szobák, összekötött ajtók, kulcsok, kapcsolók, falak,
@@ -315,11 +319,11 @@ buildelhető és telepíthető; a fő játékút végponttól végpontig tesztel
 
 ### Sprint B — Végigjátszható ciklus
 
-- [ ] Két összekötött szoba, kulcsos ajtó és kétirányú szobaváltás.
-- [ ] Szobakapcsoló, világítás és a szobaállapotok megőrzése.
-- [ ] Küldetéscélok, teljes és részleges eredmény jóváhagyott szabályokkal.
-- [ ] Egyszerű imperatív HUD.
-- [ ] Eredményképernyő és E2E tesztek a bejárásra és a befejezésekre.
+- [x] Két összekötött szoba, kulcsos ajtó és kétirányú szobaváltás.
+- [x] Szobakapcsoló, világítás és a szobaállapotok megőrzése.
+- [x] Küldetéscélok, teljes és részleges eredmény jóváhagyott szabályokkal.
+- [x] Egyszerű imperatív HUD.
+- [x] Eredményképernyő és E2E tesztek a bejárásra és a befejezésekre.
 - [ ] Küldetésóra, bónuszok, kézi mentés, szobabelépési pillanatkép és
   teljes visszaállítás; célzott szünet- és mentésbiztonsági tesztek.
 
@@ -342,7 +346,7 @@ hallgatólagos, minden pályára érvényes konstansok.
 
 ## Következő konkrét lépés
 
-Folytatható a **Sprint B**: a kétirányú szobakapcsolat és kulcs/ajtó állapot
-első szelete elkészült. Következnek a szobakapcsolók/célok, közös küldetésóra
+Folytatható a **Sprint B**: a szobakapcsolat, kulcs/ajtó állapot, kapcsolók,
+célok és eredmények elkészültek. Következik a közös küldetésóra
 és teljes mentés/visszaállítás, célzott tesztekkel. Ezután a 3. mérföldkő
 formalizálja a JSON-adatokat; fény/feladvány és filmszerű látvány később jön.

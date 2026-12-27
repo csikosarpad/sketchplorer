@@ -6,7 +6,7 @@ import { isWebglAvailable } from '@/game/webglSupport';
 import { getMessages, resolveLocale } from '@/locales';
 import { gameBridge } from '@/store/gameBridge';
 import { gameConfigSchema, type GameConfig } from '@/types/gameConfig';
-import { missionSchema, type MissionDefinition } from '@/types/mission';
+import { missionSchema, type MissionDefinition, type MissionResult } from '@/types/mission';
 
 export function PhaserCanvas() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -15,6 +15,13 @@ export function PhaserCanvas() {
   const [config, setConfig] = useState<GameConfig | 'error' | null>(null);
   const [missionMode, setMissionMode] = useState(false);
   const [mission, setMission] = useState<MissionDefinition | 'error' | null>(null);
+  const [missionResult, setMissionResult] = useState<MissionResult | null>(null);
+  const [runVersion, setRunVersion] = useState(0);
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (missionResult) resultHeadingRef.current?.focus();
+  }, [missionResult]);
 
   useEffect(() => {
     const updateLocale = () => setLocale(resolveLocale(navigator.languages));
@@ -80,6 +87,7 @@ export function PhaserCanvas() {
       return;
     }
 
+    let disposed = false;
     const game = new Phaser.Game({
       type: Phaser.WEBGL,
       parent,
@@ -97,13 +105,15 @@ export function PhaserCanvas() {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
       },
-      scene: [new ExploreScene(gameBridge, config, missionMode && mission !== 'error' ? mission : null)],
+      scene: [new ExploreScene(gameBridge, config, missionMode && mission !== 'error' ? mission : null,
+        (result) => { if (!disposed) setMissionResult(result); })],
     });
 
     return () => {
+      disposed = true;
       game.destroy(true);
     };
-  }, [webglAvailable, config, missionMode, mission]);
+  }, [webglAvailable, config, missionMode, mission, runVersion]);
 
   if (!webglAvailable) {
     return (
@@ -122,9 +132,14 @@ export function PhaserCanvas() {
   }
 
   const messages = getMessages(locale);
+  const changeMode = () => {
+    setMissionResult(null);
+    setMission(null);
+    setMissionMode(!missionMode);
+  };
   return (
     <div ref={containerRef} className="phaser-canvas">
-      {config && (
+      {config && !missionResult && (
         <div className="game-mode-controls" lang={locale}>
           {missionMode && (
             <p role={mission === 'error' ? 'alert' : undefined}>
@@ -132,13 +147,29 @@ export function PhaserCanvas() {
                 : mission ? messages.missionPrototype : messages.missionLoading}
             </p>
           )}
-          <button type="button" onClick={() => {
-            setMission(null);
-            setMissionMode(!missionMode);
-          }}>
+          {missionMode && mission && mission !== 'error' && (
+            <details>
+              <summary>{messages.missionHelp}</summary>
+              <p>{messages.missionInstructions}</p>
+            </details>
+          )}
+          <button type="button" onClick={changeMode}>
             {missionMode ? messages.testRoom : messages.startMission}
           </button>
         </div>
+      )}
+      {missionResult && (
+        <section className="mission-result" aria-labelledby="mission-result-title" lang={locale}>
+          <h1 id="mission-result-title" ref={resultHeadingRef} tabIndex={-1}>
+            {missionResult === 'full' ? messages.fullCompletion : messages.partialCompletion}
+          </h1>
+          <p>{missionResult === 'full' ? messages.fullCompletionDetail : messages.partialCompletionDetail}</p>
+          <button type="button" onClick={() => {
+            setMissionResult(null);
+            setRunVersion((version) => version + 1);
+          }}>{messages.playAgain}</button>
+          <button type="button" onClick={changeMode}>{messages.testRoom}</button>
+        </section>
       )}
     </div>
   );

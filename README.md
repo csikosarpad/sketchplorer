@@ -130,11 +130,23 @@ errors, and an in-game language selector, are not yet handled.
 The yellow circles are ordinary keys; approach one to collect it, then approach
 the orange door to consume its matching key and enter the next room. The opened
 connection stays open in both directions, and collected keys do not respawn.
-The HUD shows current/visited rooms, held keys, and opened connections.
+The green squares are optional light switches: approach one to turn on lasting
+room lighting. Violet squares are required relics; gold squares are optional
+treasure. In the second room, collect the relic, then reach the cyan exit.
+Escaping without all treasure yields partial exploration; collecting it all
+yields full exploration. The exit cannot finish the mission before the relic
+is collected. These are ordinary objects, not invisible-ink clues.
+The HUD shows current/visited rooms, keys, opened connections, objectives,
+treasure counts, and room lighting. Expand **Mission help** for the legend.
+In portrait view, the mission controls sit below the canvas so they do not
+intercept movement clicks; long help content can be scrolled.
 Both pointer-movement modes work here too. **Back to test room** discards this
 temporary mission and returns to the original maze; a later start begins fresh.
-Countdown, saving/retry, room switches, objectives/results, hidden-clue lighting,
-and cinematic transitions are not implemented in this slice. The mission hides
+The result screen freezes gameplay and supports **Play again**, starting a
+fresh mission, or returning to the test room. Result messages update with
+HU/EN/DE language changes without restarting the result.
+Countdown, saving/retry, hidden-clue lighting, and cinematic transitions are
+not implemented in this slice. The mission hides
 the test-room Restart button rather than introducing a conflicting retry rule.
 Missing or invalid mission data displays a localized error, not a fallback room.
 
@@ -155,6 +167,8 @@ pnpm verify
 The Chromium installation is needed once per Playwright browser version. On
 Linux CI, install its system dependencies with
 `pnpm exec playwright install --with-deps chromium`.
+Unit tests use jsdom's browser `localStorage`, not Node's file-backed storage;
+no `--localstorage-file` option is needed.
 The browser tests check WebGL rendering and its unavailable error, the persisted
 flashlight setting, and the fixed-aspect canvas at desktop and mobile viewport
 sizes. Movement tests read the rendered marker at native canvas resolution,

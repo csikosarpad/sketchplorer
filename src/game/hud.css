@@ -13,6 +13,17 @@
     font-size: 0.875rem;
   }
 
+  & .mission-objectives:not(:empty) {
+    display: block;
+    width: fit-content;
+    max-width: calc(100% - 1rem);
+    margin: 0 0.5rem;
+    padding: 0.3rem;
+    color: #fff;
+    background: #111a28;
+    font-size: 0.875rem;
+  }
+
   & button {
     min-height: 2rem;
     padding: 0.3rem 0.6rem;

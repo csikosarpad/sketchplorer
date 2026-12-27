@@ -260,6 +260,114 @@ test('reports missing and invalid mission data without silently using the test r
   await expect(page.locator('canvas')).toHaveCount(0);
 });
 
+async function clickRoomPoint(page: Page, x: number, y: number): Promise<void> {
+  const canvas = page.locator('canvas');
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error('Unable to locate mission canvas');
+  await canvas.click({ position: { x: box.width * x / 1280, y: box.height * y / 720 } });
+}
+
+const missionExpect = expect.configure({ timeout: 25000 });
+
+test('preserves switched lighting, requires the relic and shows a localized partial result', async ({ page }) => {
+  const expect = missionExpect;
+  test.setTimeout(180000);
+  const errors = collectRuntimeErrors(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start mission', exact: true }).click();
+  const status = page.locator('.mission-status');
+  const objectives = page.locator('.mission-objectives');
+  await expect(objectives).toContainText('Relics: 0/1');
+  const region = { x: 0.7, y: 0.1, width: 0.05, height: 0.05 };
+  const dark = await roomBrightness(page, region);
+  await clickRoomPoint(page, 640, 250);
+  await expect(objectives).toContainText('Light: On');
+  await expect.poll(() => roomBrightness(page, region)).toBeGreaterThan(dark + 10);
+  await clickRoomPoint(page, 800, 360);
+  await expect(status).toContainText('Keys: 1');
+  await clickRoomPoint(page, 1110, 360);
+  await expect(status).toContainText('Room 2/2');
+  await expect(objectives).toContainText('Light: Off');
+  await clickRoomPoint(page, 170, 360);
+  await expect(status).toContainText('Room 1/2');
+  await expect(objectives).toContainText('Light: On');
+  await clickRoomPoint(page, 1110, 360);
+  await expect(status).toContainText('Room 2/2');
+
+  // Bypass the relic to reach the exit before fulfilling the mandatory objective.
+  await clickRoomPoint(page, 650, 480);
+  await expect.poll(async () => (await explorerPosition(page))?.x ?? 0)
+    .toBeGreaterThan(625 / 1280);
+  await clickRoomPoint(page, 1130, 360);
+  await expect.poll(async () => (await explorerPosition(page))?.x ?? 0)
+    .toBeGreaterThan(1100 / 1280);
+  await expect(page.locator('.mission-result')).toHaveCount(0);
+  await expect(objectives).toContainText('Relics: 0/1');
+  await clickRoomPoint(page, 800, 360);
+  await expect(objectives).toContainText('Relics: 1/1');
+  await expect(objectives).toContainText('Treasure: 0/1');
+  await clickRoomPoint(page, 1115, 360);
+  await expect(page.getByRole('heading', { name: 'Mission completed — partial exploration' }))
+    .toBeFocused({ timeout: 10000 });
+  const stopped = await explorerPosition(page);
+  if (!stopped) throw new Error('Unable to find completed mission explorer');
+  await page.keyboard.press('d', { delay: 400 });
+  const after = await explorerPosition(page);
+  if (!after) throw new Error('Unable to find stopped explorer');
+  expect(Math.hypot((after.x - stopped.x) * 1280, (after.y - stopped.y) * 720)).toBeLessThan(1);
+  for (const [language, title] of [
+    ['hu-HU', 'Küldetés teljesítve — részleges felderítés'],
+    ['de-DE', 'Mission abgeschlossen — teilweise erkundet'],
+  ]) {
+    await page.evaluate((language) => {
+      Object.defineProperty(navigator, 'languages', { configurable: true, value: [language] });
+      window.dispatchEvent(new Event('languagechange'));
+    }, language);
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Zurück zum Testraum', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Neustart', exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('collects optional treasure for a full result and starts a fresh replay', async ({ page }) => {
+  const expect = missionExpect;
+  test.setTimeout(180000);
+  const errors = collectRuntimeErrors(page);
+  await page.route('**/game-config.json', (route) => route.fulfill({ json: { pointerMovement: 'pathfinding' } }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start mission', exact: true }).click();
+  const status = page.locator('.mission-status');
+  const objectives = page.locator('.mission-objectives');
+  await expect(status).toContainText('Room 1/2');
+  await clickRoomPoint(page, 800, 360);
+  await expect(status).toContainText('Keys: 1');
+  await clickRoomPoint(page, 1110, 360);
+  await expect(status).toContainText('Room 2/2');
+  await clickRoomPoint(page, 800, 360);
+  await expect(objectives).toContainText('Relics: 1/1');
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await clickRoomPoint(page, 800, 500);
+  await page.waitForTimeout(400);
+  await expect(objectives).toContainText('Treasure: 0/1');
+  await page.getByRole('button', { name: 'Resume', exact: true }).click();
+  await clickRoomPoint(page, 800, 500);
+  await expect(objectives).toContainText('Treasure: 1/1');
+  await clickRoomPoint(page, 1115, 360);
+  await expect(page.getByRole('heading', { name: 'Mission completed — full exploration' }))
+    .toBeVisible({ timeout: 10000 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Play again', exact: true }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('button', { name: 'Play again', exact: true })).toBeInViewport();
+  await page.getByRole('button', { name: 'Play again', exact: true }).click();
+  await expect(status).toHaveText('Room 1/2 · Visited: 1 · Keys: 0 · Open doors: 0');
+  await expect(objectives).toHaveText('Relics: 0/1 · Treasure: 0/1 · Light: Off');
+  await expect(page.locator('.mission-result')).toHaveCount(0);
+  await clickRoomPoint(page, 800, 360);
+  await expect(status).toContainText('Keys: 1');
+  expect(errors).toEqual([]);
+});
+
 test('uses obstacle avoidance when configured and reloaded', async ({ page }) => {
   test.setTimeout(150000);
   const runtimeErrors = collectRuntimeErrors(page);

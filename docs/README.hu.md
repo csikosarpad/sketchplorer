@@ -42,6 +42,8 @@
 - Ha a WebGL nem érhető el, a játék a böngésző nyelvi beállítása alapján
   magyar, német vagy angol hibát jelenít meg. A többi indulási és jelenethiba
   kezelése, valamint a játékon belüli nyelvválasztó még hátravan.
+- Az egységtesztek a jsdom böngészős `localStorage` tárolóját használják,
+  nem a Node fájlalapú tárolóját; nem kell `--localstorage-file` kapcsoló.
 - Az ellenőrzés előtt a Chromium telepítése szükséges a
   `pnpm exec playwright install chromium` paranccsal, majd a teljes minőségi
   kapu a `pnpm verify` paranccsal indítható. Linuxos CI-környezetben a
@@ -82,11 +84,22 @@ A **Küldetés indítása** gomb a validált
 pályát tölti be. Sétálj a sárga kulcshoz, majd a narancsszínű ajtóhoz:
 a megfelelő kulcs egyszer elfogy, az ajtó kinyílik, és átkerülsz a másik szobába.
 A nyitott kapcsolat oda-vissza járható, a kulcs nem jelenik meg újra.
-A HUD a szobát, bejárt szobák számát, leltári kulcsokat és nyitott ajtókat jelzi.
+A zöld négyzetek opcionális kapcsolók: odasétálással tartós szobavilágítást
+kapcsolnak. A lila négyzet kötelező ereklye, az arany négyzet opcionális kincs.
+A második szobában vedd fel az ereklyét, majd érd el a cián kijáratot.
+Ereklye + kijárat részleges, ezek + minden kincs teljes eredményt ad.
+Ereklye nélkül a kijárat nem fejezi be a küldetést. Ezek normál tárgyak,
+nem láthatatlan tintás nyomok; a kapcsoló nem előlegezi meg a fényfeladványokat.
+A HUD a szobát, bejártságot, kulcsokat, ajtókat, célokat, kincseket és
+világítást jelzi. A **Küldetéssúgó** megnyitásával olvasható a jelmagyarázat.
+Álló nézetben a küldetésvezérlők a vászon alatt jelennek meg, így nem fogják el
+a mozgási kattintásokat; a hosszabb súgótartalom görgethető.
 
 Mindkét mozgásmód működik. A **Vissza a tesztszobába** eldobja ezt az ideiglenes
-küldetést; a következő indítás friss állapotú. Óra, mentés/újrapróbálás,
-szobakapcsolók, cél/eredmény, rejtett nyomok és filmszerű átmenetek még nincsenek.
+küldetést; a következő indítás friss állapotú. Az eredményképernyő alatt a játék
+megáll; az **Újrajátszás** új küldetést kezd, vagy visszatérhetsz a tesztszobába.
+Az eredmény szövege HU/EN/DE nyelvváltásra újraindítás nélkül frissül.
+Óra, mentés/újrapróbálás, rejtett nyomok és filmszerű átmenetek még nincsenek.
 A tesztszobai Újrakezdés gomb a küldetésben rejtett, nem helyettesíti a későbbi
 jóváhagyott visszaállítási szabályt. Hibás/hiányzó pálya lokalizált hibát jelez.
 

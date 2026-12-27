@@ -61,4 +61,70 @@ describe('first mission', () => {
     noKey.rooms[0].keys = [];
     expect(missionSchema.safeParse(noKey).success).toBe(false);
   });
+
+  it('preserves room lighting and collected items when backtracking', () => {
+    const mission = new Mission(loadDefinition());
+    expect(mission.activateSwitch('entry-light')).toBe(true);
+    expect(mission.activateSwitch('entry-light')).toBe(false);
+    mission.collectKey('entry-key');
+    mission.enterDoor('passage');
+    expect(mission.litRooms.has('hall')).toBe(false);
+    mission.collectItem('treasure');
+    mission.enterDoor('passage');
+    expect(mission.litRooms.has('entry')).toBe(true);
+    mission.enterDoor('passage');
+    expect(mission.collectItem('treasure')).toBe(false);
+    expect(mission.treasuresCollected).toBe(1);
+  });
+
+  for (const collectTreasure of [false, true]) {
+    it(`requires the main objective and exits with a ${collectTreasure ? 'full' : 'partial'} result`, () => {
+      const mission = new Mission(loadDefinition());
+      mission.collectKey('entry-key');
+      mission.enterDoor('passage');
+      if (collectTreasure) mission.collectItem('treasure');
+      expect(mission.completeAtExit()).toBeNull();
+      mission.collectItem('relic');
+      mission.enterDoor('passage');
+      expect(mission.completeAtExit()).toBeNull();
+      mission.enterDoor('passage');
+      expect(mission.completeAtExit()).toBe(collectTreasure ? 'full' : 'partial');
+      expect(mission.collectItem('treasure')).toBe(false);
+      expect(mission.activateSwitch('hall-light')).toBe(false);
+      expect(mission.canEnterDoor('passage')).toBe(false);
+      expect(mission.enterDoor('passage')).toBeNull();
+      expect(mission.completeAtExit()).toBe(collectTreasure ? 'full' : 'partial');
+    });
+  }
+
+  it('requires every mandatory objective, not just the relic in the exit room', () => {
+    const definition = loadDefinition();
+    definition.rooms[0].items.push({
+      id: 'entry-objective', kind: 'objective', position: { x: 700, y: 450 },
+    });
+    const mission = new Mission(definition);
+    mission.collectKey('entry-key');
+    mission.enterDoor('passage');
+    mission.collectItem('relic');
+    expect(mission.completeAtExit()).toBeNull();
+    mission.enterDoor('passage');
+    mission.collectItem('entry-objective');
+    mission.enterDoor('passage');
+    expect(mission.completeAtExit()).toBe('partial');
+  });
+
+  it('rejects missing objectives, missing or multiple exits, and duplicate object IDs', () => {
+    const noObjective = loadDefinition();
+    noObjective.rooms[1].items = noObjective.rooms[1].items.filter((item) => item.kind !== 'objective');
+    expect(missionSchema.safeParse(noObjective).success).toBe(false);
+    const noExit = loadDefinition();
+    noExit.rooms[1].exit = null;
+    expect(missionSchema.safeParse(noExit).success).toBe(false);
+    const twoExits = loadDefinition();
+    twoExits.rooms[0].exit = { x: 1000, y: 330, width: 30, height: 60 };
+    expect(missionSchema.safeParse(twoExits).success).toBe(false);
+    const duplicate = loadDefinition();
+    duplicate.rooms[1].items[0].id = duplicate.rooms[0].switches[0].id;
+    expect(missionSchema.safeParse(duplicate).success).toBe(false);
+  });
 });

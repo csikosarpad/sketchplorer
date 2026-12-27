@@ -20,6 +20,13 @@ export const missionSchema = z.strictObject({
     id: idSchema,
     spawn: pointSchema,
     walls: z.array(rectangleSchema),
+    switches: z.array(z.strictObject({ id: idSchema, position: pointSchema })),
+    items: z.array(z.strictObject({
+      id: idSchema,
+      kind: z.enum(['objective', 'treasure']),
+      position: pointSchema,
+    })),
+    exit: rectangleSchema.nullable(),
     keys: z.array(z.strictObject({
       id: idSchema,
       doorId: idSchema,
@@ -38,8 +45,17 @@ export const missionSchema = z.strictObject({
   if (roomIds.size !== mission.rooms.length) issue('Room IDs must be unique');
   if (!roomIds.has(mission.startRoomId)) issue('Start room does not exist');
   const keyIds = new Set<string>();
+  const objectIds = new Set<string>();
+  let objectives = 0;
+  let exits = 0;
   const doorIds = new Set(mission.rooms.flatMap((room) => room.doors.map((door) => door.id)));
   for (const room of mission.rooms) {
+    for (const object of [...room.keys, ...room.switches, ...room.items]) {
+      if (objectIds.has(object.id)) issue('Object IDs must be globally unique');
+      objectIds.add(object.id);
+    }
+    objectives += room.items.filter((item) => item.kind === 'objective').length;
+    if (room.exit) exits += 1;
     if (new Set(room.doors.map((door) => door.id)).size !== room.doors.length) {
       issue('Door IDs must be unique within a room');
     }
@@ -55,6 +71,8 @@ export const missionSchema = z.strictObject({
       issue('A room with locked doors must contain a matching key');
     }
   }
+  if (objectives === 0) issue('A mission must contain a mandatory objective');
+  if (exits !== 1) issue('A mission must contain exactly one exit');
   for (const id of doorIds) {
     const pair = mission.rooms.flatMap((room) => room.doors
       .filter((door) => door.id === id).map((door) => ({ room, door })));
@@ -69,3 +87,4 @@ export const missionSchema = z.strictObject({
 
 export type MissionDefinition = z.infer<typeof missionSchema>;
 export type MissionRoom = MissionDefinition['rooms'][number];
+export type MissionResult = 'partial' | 'full';

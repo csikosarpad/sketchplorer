@@ -12,4 +12,14 @@ export interface Messages {
   readonly missionUnavailable: string;
   readonly missionPrototype: string;
   readonly missionStatus: string;
+  readonly missionObjectives: string;
+  readonly lightOn: string;
+  readonly lightOff: string;
+  readonly missionInstructions: string;
+  readonly missionHelp: string;
+  readonly partialCompletion: string;
+  readonly fullCompletion: string;
+  readonly partialCompletionDetail: string;
+  readonly fullCompletionDetail: string;
+  readonly playAgain: string;
 }

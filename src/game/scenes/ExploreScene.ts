@@ -7,7 +7,7 @@ import { GameHud } from '@/game/GameHud';
 import { RoomNavigator } from '@/game/navigation';
 import { ROOM_BOUNDS, ROOM_CIRCLES, ROOM_RECTANGLES } from '@/game/roomGeometry';
 import { Mission } from '@/game/Mission';
-import type { MissionDefinition } from '@/types/mission';
+import type { MissionDefinition, MissionResult } from '@/types/mission';
 
 const VIEWPORT: GameViewport = {
   width: 1280,
@@ -42,6 +42,7 @@ export class ExploreScene extends Phaser.Scene {
     private readonly bridge: GameBridge,
     private readonly config: GameConfig,
     private readonly missionDefinition: MissionDefinition | null = null,
+    private readonly onMissionComplete?: (result: MissionResult) => void,
   ) {
     super('ExploreScene');
   }
@@ -78,7 +79,7 @@ export class ExploreScene extends Phaser.Scene {
   }
 
   public update(_time: number, delta: number): void {
-    if (!this.explorer || !this.flashlight) {
+    if (!this.explorer || !this.flashlight || this.mission?.result) {
       return;
     }
 
@@ -86,6 +87,7 @@ export class ExploreScene extends Phaser.Scene {
       this.hud?.setNavigationError(false);
     }
     this.updateMission();
+    if (this.mission?.result) return;
     this.flashlight.update(
       this.explorer.x, this.explorer.y, this.aimX, this.aimY, delta,
     );
@@ -136,6 +138,8 @@ export class ExploreScene extends Phaser.Scene {
       }));
     }
     if (this.mission) {
+      const lit = this.mission.litRooms.has(this.mission.room.id);
+      this.lights.setAmbientColor(lit ? 0x777777 : 0x030409);
       for (const key of this.mission.room.keys) {
         if (!this.mission.collectedKeys.has(key.id)) {
           room.fillStyle(0xffdb42).fillCircle(key.position.x, key.position.y, 12);
@@ -144,6 +148,24 @@ export class ExploreScene extends Phaser.Scene {
       for (const door of this.mission.room.doors) {
         room.lineStyle(3, this.mission.openDoors.has(door.id) ? 0x49e2da : 0xff8760)
           .strokeRect(door.x, door.y, door.width, door.height);
+      }
+      for (const lightSwitch of this.mission.room.switches) {
+        room.fillStyle(lit ? 0x69ff95 : 0x26894a)
+          .fillRect(lightSwitch.position.x - 12, lightSwitch.position.y - 12, 24, 24)
+          .lineStyle(2, 0xffffff).strokeRect(
+            lightSwitch.position.x - 12, lightSwitch.position.y - 12, 24, 24,
+          );
+      }
+      for (const item of this.mission.room.items) {
+        if (!this.mission.collectedItems.has(item.id)) {
+          room.fillStyle(item.kind === 'objective' ? 0xb47aff : 0xffc740)
+            .fillRect(item.position.x - 12, item.position.y - 12, 24, 24);
+        }
+      }
+      const exit = this.mission.room.exit;
+      if (exit) {
+        room.lineStyle(4, this.mission.objectivesCollected === this.mission.objectiveCount
+          ? 0x49e2da : 0x526475).strokeRect(exit.x, exit.y, exit.width, exit.height);
       }
     }
     room.setLighting(true);
@@ -169,6 +191,18 @@ export class ExploreScene extends Phaser.Scene {
         changed = mission.collectKey(key.id) || changed;
       }
     }
+    for (const lightSwitch of mission.room.switches) {
+      if (Math.hypot(explorer.x - lightSwitch.position.x, explorer.y - lightSwitch.position.y)
+        <= EXPLORER_RADIUS + 12) {
+        changed = mission.activateSwitch(lightSwitch.id) || changed;
+      }
+    }
+    for (const item of mission.room.items) {
+      if (!mission.collectedItems.has(item.id)
+        && Math.hypot(explorer.x - item.position.x, explorer.y - item.position.y) <= EXPLORER_RADIUS + 12) {
+        changed = mission.collectItem(item.id) || changed;
+      }
+    }
     for (const door of mission.room.doors) {
       const nearestX = Phaser.Math.Clamp(explorer.x, door.x, door.x + door.width);
       const nearestY = Phaser.Math.Clamp(explorer.y, door.y, door.y + door.height);
@@ -180,6 +214,24 @@ export class ExploreScene extends Phaser.Scene {
           this.input.keyboard?.resetKeys();
           changed = true;
           break;
+        }
+      }
+    }
+    const exit = mission.room.exit;
+    if (exit) {
+      const nearestX = Phaser.Math.Clamp(explorer.x, exit.x, exit.x + exit.width);
+      const nearestY = Phaser.Math.Clamp(explorer.y, exit.y, exit.y + exit.height);
+      if (Math.hypot(explorer.x - nearestX, explorer.y - nearestY) <= EXPLORER_RADIUS) {
+        const result = mission.completeAtExit();
+        if (result) {
+          explorer.cancelPath();
+          this.input.keyboard?.resetKeys();
+          this.physics.world.pause();
+          this.scene.pause();
+          this.hud?.destroy();
+          this.hud = undefined;
+          this.onMissionComplete?.(result);
+          return;
         }
       }
     }
@@ -199,6 +251,9 @@ export class ExploreScene extends Phaser.Scene {
     if (this.mission) {
       this.hud?.setMissionStatus(this.mission.roomNumber, this.mission.roomCount,
         this.mission.visitedRooms.size, this.mission.inventory.size, this.mission.openDoors.size);
+      this.hud?.setMissionObjectives(this.mission.objectivesCollected, this.mission.objectiveCount,
+        this.mission.treasuresCollected, this.mission.treasureCount,
+        this.mission.litRooms.has(this.mission.room.id));
     }
   }
 
@@ -261,6 +316,7 @@ export class ExploreScene extends Phaser.Scene {
   }
 
   private readonly togglePause = (): void => {
+    if (this.mission?.result) return;
     this.paused = !this.paused;
     this.explorer?.body.setVelocity(0, 0);
     this.input.keyboard?.resetKeys();

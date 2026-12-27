@@ -3,8 +3,11 @@
 Ez a dokumentum a **Sketchplorer** alapvető játékmechanikai feladványait, az időlimites kihívásokat, a karakteranimációkat (egyedi rajzokhoz), valamint a dinamikus, variálható intro és pályaátmenetek vizuális és technikai irányelveit rögzíti.
 
 **Státusz:** egyeztetett fejlesztési terv, nem a jelenlegi prototípus funkciólistája.
-Az első implementált szelet külön indítható két szobás bejárási prototípus:
-kulcsfelvétel, egyszeri ajtónyitás és állapotmegőrző visszatérés. Az alábbi
+Az implementált szelet külön indítható két szobás prototípus:
+kulcsfelvétel, egyszeri ajtónyitás, állapotmegőrző visszatérés, tartós
+szobakapcsolók, kötelező ereklye, opcionális kincs, főcélhoz kötött kijárat és
+részleges/teljes eredmény friss újrajátszással. A tárgyak odasétálással
+aktiválhatók, nem láthatatlan tintás nyomok. Az alábbi
 óra/mentés/fényfeladvány/látványmechanikák még nem készültek el.
 A jóváhagyott szabályokat a [játékmeneti döntések](../../docs/gameplay-rules.hu.md),
 a megvalósítás sorrendjét a [fejlesztési ütemterv](../../docs/development-roadmap.hu.md)
