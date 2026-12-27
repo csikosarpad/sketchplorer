@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { gameConfigSchema } from './gameConfig';
+import { gameConfigSchema } from '@/types/gameConfig';
 
 describe('gameConfigSchema', () => {
   it.each(['stop-at-obstacle', 'pathfinding'])('accepts the %s movement mode', (pointerMovement) => {

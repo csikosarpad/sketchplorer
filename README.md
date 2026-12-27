@@ -131,3 +131,17 @@ The browser tests check WebGL rendering and its unavailable error, the persisted
 flashlight setting, and the fixed-aspect canvas at desktop and mobile viewport
 sizes. The GitHub Actions workflow runs the same gate; its first remote run is
 still pending.
+
+### Deploying under a subdirectory
+
+Run `pnpm build` and upload the **contents** of `dist/` to the desired directory
+on the web server, including `index.html`, `assets/`, and `game-config.json`.
+Open that directory's URL with a trailing slash (for example,
+`https://example.com/sketchplorer/`). Vite generates relative asset URLs, and
+the game loads its configuration from the same directory. Check that the page,
+JavaScript, CSS, and configuration all load successfully in the browser's
+Network panel. This assumes a static server serving `index.html` for a directory;
+future client-side routes would need their own server and base-path setup.
+
+The `@/` import alias points to `src/` in TypeScript, Vite, and Vitest. It affects
+source imports, not the public deployment URL.

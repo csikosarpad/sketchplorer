@@ -48,6 +48,22 @@
   asztali és mobil nézetekben. A GitHub Actions ugyanezt a minőségi kaput
   futtatja; az első távoli futtatás még hátravan.
 
+## Telepítés alkönyvtárba
+
+1. A projekt mappájában futtasd a `pnpm build` parancsot.
+2. A webkiszolgálón másold a `dist/` **tartalmát** a kívánt könyvtárba,
+   az `index.html`, az `assets/` és a `game-config.json` megtartásával.
+3. Nyisd meg a könyvtár URL-jét záró perjellel, például
+   `https://example.com/sketchplorer/`. A JavaScript, a CSS és a konfiguráció
+   innen, relatív útvonalon töltődik be.
+4. A böngésző Network paneljén ellenőrizd, hogy mindegyik fájl sikeresen
+   betöltődött. Feltétel, hogy a statikus kiszolgáló a könyvtárhoz tartozó
+   `index.html`-t szolgálja ki; későbbi kliensoldali útvonalakhoz külön
+   kiszolgáló- és alapútvonal-beállítás szükséges lehet.
+
+Az `@/` alias a forráskódban az `src/` mappára mutat, és a TypeScript, a Vite
+és a Vitest is ismeri. Nem ez határozza meg az éles webes alapútvonalat.
+
 ## Fejlesztési ütemterv
 
 - [Magyar fejlesztési ütemterv](./development-roadmap.hu.md)
