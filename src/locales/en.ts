@@ -11,6 +11,8 @@ export const en: Messages = {
   navigationUnavailable: 'Unable to reach that destination.',
   startMission: 'Start mission',
   testRoom: 'Back to test room',
+  testRoomLoading: 'Loading test room…',
+  testRoomUnavailable: 'Unable to load the test room. Check the level file and reload the page.',
   missionLoading: 'Loading mission…',
   missionUnavailable: 'Unable to load the mission. Check the level file and try again.',
   missionPrototype: 'Timed mission — save any time, including while paused. Continue and Retry restore paused.',

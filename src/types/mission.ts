@@ -1,19 +1,11 @@
 import { z } from 'zod';
 
 import { spriteAppearanceSchema } from './spriteAppearance';
+import { roomPointSchema as pointSchema, roomRectangleSchema } from './roomGeometry';
 
-const pointSchema = z.strictObject({
-  x: z.number().min(58).max(1222),
-  y: z.number().min(58).max(662),
-});
-const rectangleSchema = z.strictObject({
-  x: z.number().min(49),
-  y: z.number().min(49),
-  width: z.number().positive(),
-  height: z.number().positive(),
+const rectangleSchema = roomRectangleSchema.safeExtend({
   appearance: spriteAppearanceSchema.optional(),
-}).refine((rectangle) => rectangle.x + rectangle.width <= 1231
-  && rectangle.y + rectangle.height <= 671, 'Rectangle must fit inside the room');
+});
 const idSchema = z.string().min(1);
 
 export const missionSchema = z.strictObject({

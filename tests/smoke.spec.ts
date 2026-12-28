@@ -5,6 +5,7 @@ import { SPRITE_PROFILES } from '../src/types/spriteAppearance';
 import { missionSchema } from '../src/types/mission';
 import { missionSnapshotSchema } from '../src/types/missionSnapshot';
 import { Mission } from '../src/game/Mission';
+import testRoomData from '../public/levels/test-room.json' with { type: 'json' };
 
 function collectRuntimeErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -74,6 +75,58 @@ test('reports missing or invalid game configuration without starting the game', 
   await page.reload();
   await expect(page.getByRole('alert')).toContainText('Nem sikerült betölteni a játék beállításait.');
   await expect(page.locator('canvas')).toHaveCount(0);
+});
+
+test('reports missing or invalid test-room data without starting the game', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'languages', { configurable: true, value: ['hu-HU'] });
+  });
+  for (const invalid of [false, true]) {
+    await page.route('**/levels/test-room.json', (route) => route.fulfill(invalid
+      ? { json: { ...testRoomData, spawn: { x: 0, y: 0 } } }
+      : { status: 404 }));
+    await page.goto('/');
+    await expect(page.getByRole('alert')).toContainText('Nem sikerült betölteni a tesztszobát.');
+    await expect(page.locator('canvas')).toHaveCount(0);
+    await page.unroute('**/levels/test-room.json');
+  }
+  for (const [language, expected] of [
+    ['de-DE', 'Der Testraum konnte nicht geladen werden.'],
+    ['en-US', 'Unable to load the test room.'],
+  ]) {
+    await page.evaluate((value) => {
+      Object.defineProperty(navigator, 'languages', { configurable: true, value: [value] });
+      window.dispatchEvent(new Event('languagechange'));
+    }, language);
+    await expect(page.getByRole('alert')).toContainText(expected);
+  }
+});
+
+test('uses JSON test-room spawn, walls and circular obstacles', async ({ page }) => {
+  const runtimeErrors = collectRuntimeErrors(page);
+  await page.route('**/levels/test-room.json', (route) => route.fulfill({
+    json: {
+      ...testRoomData,
+      spawn: { x: 900, y: 360 },
+      rectangles: [{ x: 950, y: 49, width: 18, height: 622 }],
+      circles: [{ x: 840, y: 360, radius: 26 }],
+    },
+  }));
+  await page.goto('/');
+  await expect(page.locator('.game-hud')).toHaveCount(1);
+  await expect.poll(async () => Math.abs(((await explorerPosition(page))?.x ?? 0) * 1280 - 900))
+    .toBeLessThan(2);
+  await page.keyboard.down('d');
+  await expect.poll(async () => Math.abs(((await explorerPosition(page))?.x ?? 0) * 1280 - 941), {
+    timeout: 15000,
+  }).toBeLessThan(2);
+  await page.keyboard.up('d');
+  await page.keyboard.down('a');
+  await expect.poll(async () => Math.abs(((await explorerPosition(page))?.x ?? 0) * 1280 - 875), {
+    timeout: 15000,
+  }).toBeLessThan(2);
+  await page.keyboard.up('a');
+  expect(runtimeErrors).toEqual([]);
 });
 
 async function roomBrightness(

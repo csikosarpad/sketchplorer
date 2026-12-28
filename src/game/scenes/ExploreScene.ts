@@ -5,10 +5,10 @@ import { EXPLORER_RADIUS, Explorer } from '@/game/entities/Explorer';
 import { FlashlightSystem } from '@/game/FlashlightSystem';
 import { GameHud } from '@/game/GameHud';
 import { RoomNavigator } from '@/game/navigation';
-import { ROOM_BOUNDS, ROOM_CIRCLES, ROOM_RECTANGLES } from '@/game/roomGeometry';
+import { ROOM_BOUNDS, type TestRoomDefinition } from '@/types/roomGeometry';
 import { Mission } from '@/game/Mission';
 import type { MissionDefinition, MissionOutcome, MissionRoom } from '@/types/mission';
-import { STARTER_ART, createGateSprite, createStarterSprite, createWallSprite, preloadStarterArt } from '@/game/StarterArt';
+import { STARTER_ART, createGateSprite, createStarterSprite, createWallSprite } from '@/game/StarterArt';
 import { MissionClock } from '@/game/MissionClock';
 import { MissionSaveStore } from '@/game/MissionSaveStore';
 import type { MissionSnapshot } from '@/types/missionSnapshot';
@@ -51,27 +51,24 @@ export class ExploreScene extends Phaser.Scene {
   private skipNextDelta = false;
   private motionPreference: MediaQueryList | undefined;
   private flashlightEnabled = true;
+  private readonly missionDefinition: MissionDefinition | null;
+  private readonly testRoomDefinition: TestRoomDefinition | null;
 
   public constructor(
     private readonly bridge: GameBridge,
     private readonly config: GameConfig,
-    private readonly missionDefinition: MissionDefinition | null = null,
+    definition: MissionDefinition | TestRoomDefinition,
     private readonly onMissionComplete?: (result: MissionOutcome) => void,
     private readonly onArtError?: () => void,
     private readonly initialSnapshot?: MissionSnapshot,
   ) {
     super('ExploreScene');
-  }
-
-  public preload(): void {
-    this.artFailed = false;
-    this.load.once(Phaser.Loader.Events.FILE_LOAD_ERROR, this.handleArtError, this);
-    preloadStarterArt(this);
+    this.missionDefinition = 'rooms' in definition ? definition : null;
+    this.testRoomDefinition = 'rectangles' in definition ? definition : null;
   }
 
   public create(): void {
-    this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, this.handleArtError, this);
-    if (this.artFailed) return;
+    this.artFailed = false;
     if (!this.textures.exists(STARTER_ART)) {
       this.handleArtError();
       return;
@@ -84,7 +81,8 @@ export class ExploreScene extends Phaser.Scene {
     this.clock = this.missionDefinition
       ? new MissionClock(this.missionDefinition.startingTimeMs, this.initialSnapshot?.clock) : undefined;
     this.physics.world.setBounds(ROOM_BOUNDS.x, ROOM_BOUNDS.y, ROOM_BOUNDS.width, ROOM_BOUNDS.height);
-    const spawn = this.initialSnapshot?.position ?? this.mission?.room.spawn ?? FLASHLIGHT.origin;
+    const spawn = this.initialSnapshot?.position ?? this.mission?.room.spawn ?? this.testRoomDefinition?.spawn;
+    if (!spawn) throw new Error('No validated player spawn');
     const explorer = new Explorer(this, spawn.x, spawn.y);
     this.explorer = explorer;
     this.createRoom(explorer);
@@ -170,13 +168,15 @@ export class ExploreScene extends Phaser.Scene {
     }
 
     room.fillStyle(0x455267, 1);
-    const rectangles = this.mission
-      ? [...this.mission.room.walls, ...this.mission.room.doors
+    const definition = this.mission?.room ?? this.testRoomDefinition;
+    if (!definition) throw new Error('No validated room geometry');
+    const rectangles = 'walls' in definition
+      ? [...definition.walls, ...definition.doors
         .filter((door) => !this.mission?.openDoors.has(door.id)),
-        ...(this.mission.room.exit && !this.mission.openDoors.has(this.mission.room.exit.id)
-          ? [this.mission.room.exit] : [])]
-      : ROOM_RECTANGLES;
-    const circles = this.mission ? [] : ROOM_CIRCLES;
+        ...(definition.exit && !this.mission?.openDoors.has(definition.exit.id)
+          ? [definition.exit] : [])]
+      : definition.rectangles;
+    const circles = 'circles' in definition ? definition.circles : [];
     for (const obstacle of rectangles) {
       if (!this.mission) room.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
       const body = this.physics.add.staticBody(
@@ -395,7 +395,6 @@ export class ExploreScene extends Phaser.Scene {
   }
 
   private handleShutdown(): void {
-    this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, this.handleArtError, this);
     document.removeEventListener('visibilitychange', this.handleVisibility);
     this.motionPreference?.removeEventListener('change', this.handleMotionPreference);
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);

@@ -60,6 +60,7 @@ test('production build loads its assets and configuration from a subdirectory', 
     await page.goto(`http://127.0.0.1:${address.port}${prefix}`);
     await expect(page.locator('canvas')).toHaveCount(1, { timeout: 30000 });
     expect(responses.get(`${prefix}game-config.json`)).toBe(200);
+    expect(responses.get(`${prefix}levels/test-room.json`)).toBe(200);
     expect([...responses].some(([path, status]) =>
       path.startsWith(`${prefix}assets/`) && path.endsWith('.js') && status === 200)).toBe(true);
     expect([...responses].some(([path, status]) =>

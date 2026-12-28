@@ -42,8 +42,9 @@ a küldetést.
 
 - **Ajtók és kulcsok:** egyes ajtók kulccsal nyithatók. Ha egy szobában zárt
   ajtó van, ugyanabban a szobában legalább egy kulcsnak kell lennie, amely
-  annak a szobának valamelyik zárt ajtaját nyitja. Nem feltétel, hogy minden
-  ottani ajtó kulcsa ugyanabban a szobában legyen.
+  annak a szobának valamelyik zárt ajtaját nyitja. Minden kulcs a saját
+  szobájának ajtajára vagy kijáratára hivatkozik; a másik szobás kulcsötlet
+  egyelőre elhalasztott.
 - **Szobaváltás:** a megnyitott kapcsolatokon a játékos a következő szobába
   léphet, és vissza is térhet a korábbiakba. A korábban bekövetkezett
   állapotváltozások szobaváltáskor megmaradnak.
@@ -172,22 +173,26 @@ időlimit és a teljes mentés/visszaállítás tesztelt.
 
 **Cél:** A játéklogika elválik az első, kézzel szerkesztett pályától.
 
-- [ ] Közös Zod pályaséma létrehozása.
-  A szoba/kulcs/ajtó/kapcsoló/cél/kincs/kijárat részhalmaz-sémája már működik;
-  a teljes küldetésséma még hátravan.
+- [x] Közös Zod pályasémák a jelenlegi mechanikákhoz: szobageometria,
+  tesztlabirintus és több szobás küldetés. A későbbi fény-, térkép- és
+  feladványmechanikák saját mérföldkövükben bővítik a sémát, nem üres mezőkkel.
 - [x] `public/levels/` bevezetése.
-- [ ] Szobák, összekötött ajtók, kulcsok, kapcsolók, falak,
+- [x] Szobák, összekötött ajtók, kulcsok, kapcsolók, falak,
   játékos-kezdőpont és küldetéscélok JSON-reprezentációja.
-- [ ] Pozitív küldetésidő, pozitív időbónuszok és egyedi objektumhivatkozások.
-- [ ] A 2. mérföldkő verziózott, validált mentéssémájának hozzáigazítása a
+- [x] Pozitív küldetésidő, pozitív időbónuszok és egyedi objektumhivatkozások.
+- [x] A 2. mérföldkő verziózott, validált mentéssémájának hozzáigazítása a
   JSON-pályához, pályaazonosság és inkompatibilis mentések explicit kezelése.
-- [ ] A kapcsolatok és kulcs–ajtó hivatkozások, valamint a szobán belüli
+- [x] A kapcsolatok és kulcs–ajtó hivatkozások, valamint a szobán belüli
   kulcsszabály validálása; a hibás vagy hiányzó hivatkozások jelzése.
-- [ ] `BootScene` és aszinkron pályabetöltés.
-  A szelet React-életciklusból, megszakítható kéréssel töltődik; BootScene még nincs.
-- [ ] Hibás pálya lokalizált, explicit kezelésével.
-- [ ] Sémával validált pályatesztek.
-- [ ] Az első pálya áthelyezése kódból JSON-be.
+- [x] `BootScene` és aszinkron pályabetöltés.
+  A közös betöltő a React-életciklus megszakítható, nem gyorsítótárazott
+  kérését validálja a játék létrehozása előtt. A BootScene a képeket tölti,
+  és csak sikeres betöltés után indítja az ExploreScene-t.
+- [x] Hibás pálya lokalizált, explicit kezelésével.
+- [x] Sémával validált pályatesztek, betöltési hibák/megszakítás, JSON-ből
+  módosított kezdőpont/fal/körakadály és alkönyvtáras telepítés ellenőrzése.
+- [x] Az első küldetés és az eredeti tesztlabirintus adatai JSON-ben;
+  a tesztpálya kezdőpontja és akadályai változatlanok.
 
 **Kész, ha:** az első pálya tartalma teljes egészében JSON-ből érkezik,
 érvénytelen adat nem kerül játékba néma alapértékkel vagy összeomlással.
@@ -341,11 +346,11 @@ buildelhető és telepíthető; a fő játékút végponttól végpontig tesztel
 
 ### Sprint C — Adatvezérelt pálya
 
-- [ ] Zod séma.
-- [ ] Az első több szobás pálya JSON-be költöztetése és a kulcsszabály
+- [x] Zod séma.
+- [x] Az első több szobás pálya JSON-be költöztetése és a kulcsszabály
   validálása.
-- [ ] `BootScene` és validációs hibák.
-- [ ] Pályabetöltési, kapcsolati és kulcs–ajtó tesztek.
+- [x] `BootScene` és validációs hibák.
+- [x] Pályabetöltési, kapcsolati és kulcs–ajtó tesztek.
 - [x] Küldetésidő/bónuszok validálása és verziózott mentésséma.
 
 ## Játéktervezési döntések
@@ -358,8 +363,8 @@ hallgatólagos, minden pályára érvényes konstansok.
 
 ## Következő konkrét lépés
 
-Folytatható a **Sprint B**: a szobakapcsolat, kulcs/ajtó állapot, kapcsolók,
-célok és eredmények elkészültek. A közös óra és a teljes jelenlegi
-mentés/visszaállítás célzott teszteket kapott. A 2. mérföldkőből még az egyszerű
-animált szobaváltás maradt. Ezután a 3. mérföldkő a szélesebb JSON-pályamodellt
-formalizálja; fény/feladvány és filmszerű látvány később jön.
+A **Sprint C / 3. mérföldkő** a jelenlegi mechanikákra lezárt:
+validált JSON-pályák, közös megszakítható betöltő, BootScene és explicit hibák.
+A következő fő lépés a **4. mérföldkő** világítása és térképe; a 2. mérföldkőből
+az egyszerű animált szobaváltás továbbra is nyitott. Fáklya, rejtett nyomok,
+feladványok és filmszerű látvány még nincsenek implementálva.

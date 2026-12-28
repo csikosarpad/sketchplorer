@@ -41,7 +41,8 @@ the mission with a full or partial result.
 
 - **Doors and keys:** some doors require a key. If a room has locked doors, it
   must contain at least one key that opens one of that room's locked doors.
-  Not every door's key must be in the same room.
+  Every key references a door or exit in its own room; the earlier cross-room
+  key idea is deferred.
 - **Room transitions:** the player can enter the next room through an opened
   connection and return to earlier rooms. Changes already made are preserved
   across transitions.
@@ -163,23 +164,27 @@ full save/restore are tested.
 
 **Goal:** Decouple gameplay from the first hand-authored level.
 
-- [ ] Add a shared Zod level schema.
-  A rooms/keys/doors/switches/objectives/treasure/exit subset supports this slice; the full mission schema
-  remains to be built.
+- [x] Shared Zod schemas for current mechanics: room geometry, test maze, and
+  multi-room missions. Later lighting, map, and puzzle mechanics extend the
+  schemas in their own milestones rather than adding empty placeholder fields.
 - [x] Add `public/levels/`.
-- [ ] Represent rooms, connected doors, keys, switches, walls, player spawn,
+- [x] Represent rooms, connected doors, keys, switches, walls, player spawn,
   and mission objectives in JSON.
-- [ ] Add positive mission duration, positive time bonuses, and unique
+- [x] Add positive mission duration, positive time bonuses, and unique
   object references.
-- [ ] Adapt the versioned, validated Milestone 2 save schema to JSON levels,
+- [x] Adapt the versioned, validated Milestone 2 save schema to JSON levels,
   including level identity and explicit incompatible-save handling.
-- [ ] Validate connections, key–door references, and the in-room key rule;
+- [x] Validate connections, key–door references, and the in-room key rule;
   report invalid or missing references.
-- [ ] Add `BootScene` and asynchronous level loading.
-  The slice loads through an abortable React lifecycle request; no BootScene yet.
-- [ ] Handle invalid levels explicitly with localized errors.
-- [ ] Test valid and invalid level schemas.
-- [ ] Move the first level from code into JSON.
+- [x] Add `BootScene` and asynchronous level loading.
+  The shared loader validates abortable, uncached React lifecycle requests
+  before game creation. BootScene loads artwork and starts ExploreScene only
+  after successful loading.
+- [x] Handle invalid levels explicitly with localized errors.
+- [x] Test schemas, loading failures/cancellation, JSON-edited spawn/wall/circle
+  behavior, and subdirectory deployment.
+- [x] Store the first mission and original test maze in JSON, preserving the
+  test room's spawn and obstacles.
 
 **Done when:** all first-level content comes from JSON and invalid data never
 enters gameplay through silent defaults or an uncaught crash.
@@ -335,10 +340,10 @@ project, and the main gameplay path is tested end to end.
 
 ### Sprint C — Data-Driven Level
 
-- [ ] Add the Zod schema.
-- [ ] Move the first multi-room level into JSON and validate the key rule.
-- [ ] Add `BootScene` and validation errors.
-- [ ] Add loading, connection, and key–door tests.
+- [x] Add the Zod schema.
+- [x] Move the first multi-room level into JSON and validate the key rule.
+- [x] Add `BootScene` and validation errors.
+- [x] Add loading, connection, and key–door tests.
 - [x] Validate mission time/bonuses and add a versioned save schema.
 
 ## Design Decisions
@@ -350,7 +355,8 @@ viewpoint tolerances are level-design data, not implicit universal constants.
 
 ## Immediate Next Step
 
-Continue **Sprint B**: room/key/door state, switches, objectives, and results are implemented.
-The shared mission countdown and full current-state save/restore now have focused
-tests. Neutral animated room transitions remain in Milestone 2. Milestone 3 then
-formalizes the wider JSON level model; lighting/puzzles and cinematics follow later.
+**Sprint C / Milestone 3** is complete for current mechanics: validated JSON
+levels, shared abortable loading, BootScene, and explicit errors.
+The next main step is **Milestone 4**, lighting and maps; neutral animated room
+transitions remain open in Milestone 2. Torch, hidden clues, puzzles, and
+cinematics are not implemented yet.

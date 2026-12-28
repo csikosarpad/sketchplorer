@@ -35,6 +35,8 @@ This document defines approved **Sketchplorer** gameplay, not the current protot
     main objective or switching on room lighting does not unlock it. Escape
     requires both the fulfilled objective and an open exit.
 - **In-Room Key Rule (Validation Requirement):** If a room contains at least one locked door, at least one key capable of opening a locked door in that room must be obtainable within the same room.
+  Every key must reference a door or exit in its own room. Keys for gates in
+  other rooms are not supported; that earlier idea is deferred.
 - **Room Lighting and Switches:**
   - Light switches are optional per room (allowing intentionally dark rooms).
   - Once turned on, room lighting **remains permanently lit** (unless a specific puzzle mechanic explicitly requires darkness).

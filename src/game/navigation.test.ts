@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import type { Point2D } from '@/types';
 import { RoomNavigator } from './navigation';
-import { ROOM_BOUNDS, ROOM_CIRCLES, ROOM_RECTANGLES } from './roomGeometry';
+import { ROOM_BOUNDS, testRoomSchema } from '@/types/roomGeometry';
+import testRoomData from '../../public/levels/test-room.json';
+
+const { rectangles: ROOM_RECTANGLES, circles: ROOM_CIRCLES } = testRoomSchema.parse(testRoomData);
 
 const radius = 9;
 const navigator = new RoomNavigator({

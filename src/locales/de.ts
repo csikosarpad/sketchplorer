@@ -11,6 +11,8 @@ export const de: Messages = {
   navigationUnavailable: 'Das Ziel ist nicht erreichbar.',
   startMission: 'Mission starten',
   testRoom: 'Zurück zum Testraum',
+  testRoomLoading: 'Testraum wird geladen…',
+  testRoomUnavailable: 'Der Testraum konnte nicht geladen werden. Prüfe die Leveldatei und lade die Seite neu.',
   missionLoading: 'Mission wird geladen…',
   missionUnavailable: 'Die Mission konnte nicht geladen werden. Prüfe die Leveldatei und versuche es erneut.',
   missionPrototype: 'Mission mit Zeitlimit — auch in der Pause speicherbar. Fortsetzen und Wiederholen starten pausiert.',

@@ -9,6 +9,8 @@ export interface Messages {
   readonly navigationUnavailable: string;
   readonly startMission: string;
   readonly testRoom: string;
+  readonly testRoomLoading: string;
+  readonly testRoomUnavailable: string;
   readonly missionLoading: string;
   readonly missionUnavailable: string;
   readonly missionPrototype: string;
