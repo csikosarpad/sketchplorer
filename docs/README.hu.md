@@ -51,8 +51,9 @@
   is telepíti.
 - A böngészős tesztek ellenőrzik a WebGL-megjelenítést és a hiányára adott
   hibajelzést, a mentett lámpabeállítás hatását és a vászon méretezését
-  asztali és mobil nézetekben. A mozgástesztek a kirajzolt jelölőt a vászon
-  natív felbontásán mérik, CSS-skálázástól függetlenül, a billentyűfelengedés
+  asztali és mobil nézetekben. A mozgástesztek a kirajzolt játékost a vászon
+  natív felbontásán mérik, az aszimmetrikus rajzot figyelembe véve,
+  CSS-skálázástól függetlenül, a billentyűfelengedés
   után pedig megvárják a játék képkockáinak feldolgozását.
   A GitHub Actions ugyanezt a minőségi kaput
   futtatja push, pull request vagy kézi indítás esetén; az első távoli futtatás
@@ -81,12 +82,14 @@ Az `@/` alias a forráskódban az `src/` mappára mutat, és a TypeScript, a Vit
 
 A **Küldetés indítása** gomb a validált
 [`public/levels/first-mission.json`](../public/levels/first-mission.json)
-pályát tölti be. Sétálj a sárga kulcshoz, majd a narancsszínű ajtóhoz:
+pályát tölti be. Sétálj a rajzolt kulcshoz, majd a kapuhoz:
 a megfelelő kulcs egyszer elfogy, az ajtó kinyílik, és átkerülsz a másik szobába.
 A nyitott kapcsolat oda-vissza járható, a kulcs nem jelenik meg újra.
-A zöld négyzetek opcionális kapcsolók: odasétálással tartós szobavilágítást
-kapcsolnak. A lila négyzet kötelező ereklye, az arany négyzet opcionális kincs.
-A második szobában vedd fel az ereklyét, majd érd el a cián kijáratot.
+A karos kapcsolók odasétálással tartós szobavilágítást kapcsolnak.
+A tekercs kötelező ereklye, a fiola opcionális kincs; utóbbihoz ládakép is
+választható. A második szoba kulcsa a kijárati kaput nyitja, odasétáláskor
+egyszer elhasználódva. Sem a tekercs, sem a szobavilágítás nem nyitja a kaput;
+a befejezéshez a tekercs és a nyitott kijárat is kell.
 Ereklye + kijárat részleges, ezek + minden kincs teljes eredményt ad.
 Ereklye nélkül a kijárat nem fejezi be a küldetést. Ezek normál tárgyak,
 nem láthatatlan tintás nyomok; a kapcsoló nem előlegezi meg a fényfeladványokat.
@@ -99,16 +102,87 @@ Mindkét mozgásmód működik. A **Vissza a tesztszobába** eldobja ezt az idei
 küldetést; a következő indítás friss állapotú. Az eredményképernyő alatt a játék
 megáll; az **Újrajátszás** új küldetést kezd, vagy visszatérhetsz a tesztszobába.
 Az eredmény szövege HU/EN/DE nyelvváltásra újraindítás nélkül frissül.
-Óra, mentés/újrapróbálás, rejtett nyomok és filmszerű átmenetek még nincsenek.
-A tesztszobai Újrakezdés gomb a küldetésben rejtett, nem helyettesíti a későbbi
-jóváhagyott visszaállítási szabályt. Hibás/hiányzó pálya lokalizált hibát jelez.
+Rejtett nyomok, térkép, csapdák és filmszerű átmenetek még nincsenek.
+A tesztszobai Újrakezdés gomb a küldetésben rejtett.
+Hibás/hiányzó pálya lokalizált hibát jelez.
+
+### Küldetésóra és mentés
+
+A validált küldetés `startingTimeMs: 60000` kezdőidővel indul. Az első
+szobában `(500, 500)` helyen egy kék fiola `bonusMs: 15000` időt ad.
+Minden szoba megadja a `timeBonuses` tömbjét, az üreseket is. Egy bónusz
+szobaváltás és visszatérés után sem vehető fel újra az adott küldetésállapotban.
+Az óra kikapcsolt lámpával is fogy; szünetben és háttérlapon a teljes
+szimulációval együtt áll. Legfeljebb 15 másodpercnél piros, finoman pulzáló
+HUD és visszafogott lámpapislákolás figyelmeztet. A csökkentett mozgás
+beállítása mindkét hatást kikapcsolja, az órát nem.
+
+A **Küldetés mentése** játékban és szünetben használható.
+Újratöltés után a tesztszobai **Mentett küldetés folytatása** tölti vissza.
+Időlejáratkor az **Újrapróbálás** a kézi mentést, hiányában az aktuális
+szobába belépés memóriában tartott pillanatképét használja; az első szobában
+is készül ilyen. Mindkét visszaállítás **szüneteltetve** indul, az órát
+a **Folytatás** indítja. Az új küldetés/újrajátszás friss, a mentést nem törli.
+
+Küldetésenként egy verziózott mentés kerül a böngésző `localStorage`
+tárhelyébe, a `sketchplorer-mission:<küldetésazonosító>` kulcsra.
+A pillanatkép minden megvalósított szoba bejártságát/világítását, a kulcsokat,
+leltárt, nyitott kapukat, tárgyakat, felvett bónuszokat, játékospozíciót,
+hátralévő/eltelt időt és lámpaállapotot/irányt/pislákolási fázist visszaállít.
+Térkép-, emlékezet-, csapda- és feladványállapotot még nem szimulálunk üres
+mezőkkel. A mentés a teljes validált pályaadathoz kötött: pályamódosítás után
+inkompatibilis. Hiányzó, hibás, inkompatibilis vagy nem menthető adatnál
+lokalizált jelzés jelenik meg; hibás betöltés nem válik észrevétlenül hiányzó
+mentéssé, a sikertelen írás nem cseréli le a korábbi mentést.
+
+Kulcsfelvétel után a még zárt kapu visszafogott zöld keretet és HUD-jelzést
+kap. A nyitott kép, ütközés megszűnése és kulcselhasználás továbbra is együtt,
+odasétáláskor történik; a tekercs nem nyitja a kijáratot.
+
+### Rajzolt elemek és színezés
+
+A játékos és a küldetéstárgyak az átlátszó
+[`starter-art.png`](../src/assets/sprites/starter-art.png) atlaszból jelennek meg.
+Forrásuk a `plan/graphics/dungeon-tileset-02.jpg`, `light-switch.jpg` és
+`explorer-starter.jpg`. A kapcsoló fal nélkül, külön ki/be képpel készült,
+a statikus játékosrajzról pedig kimaradt a festett fénysugár. A kapuk külön
+nyitott/zárt képet, a belső és határoló falak ismétlődő kőfalrajzot kaptak.
+A padló még prototípusgrafika. Ez a normál tekercs még nem fed fel térképet.
+
+A kulcs, kapcsoló és tárgy opcionális `appearance` pályaadattal rendelkezik:
+
+```json
+"appearance": { "sprite": "chest", "tint": "#aaddff", "litTint": "#ffffff" }
+```
+
+A választható képek: `key`, `scroll`, `potion`, `chest`, `light-switch`, `explorer`,
+`gate`, `wall`.
+A `tint` az eredeti színek szorzója; a `litTint` bekapcsolt szobavilágításnál
+felülírja ezt. Hiányukban a tárgy az eredeti színeit használja. A tárgyak
+színére/fényességére a zseblámpa és a szobavilágítás is hat.
+A küldetés opcionális `explorerAppearance` mezője a játékost állítja be;
+ő kikapcsolt lámpával is látható marad. A képcsere nem módosítja az ütközési
+sugarat, felvételi távolságot, mozgást, tárgyazonosítót vagy teljesítési szabályt.
+A jelenlegi küldetésben továbbra is pontosan egy opcionális kincs van.
+A szoba `wallAppearance` mezője a belső és határoló falakat állítja be;
+egy fal saját `appearance` mezője ezt felülírja. Ajtó és kijárat is kaphat
+`appearance` beállítást. A kapuk képe a tényleges nyitott állapotot követi,
+a szobavilágítástól függetlenül. A kijárat saját, egyedi `id`-vel és `locked`
+mezővel rendelkezik; a kulcs `doorId` mezője a saját szoba kijáratára is mutathat.
+
+Az atlasz újragenerálása: `python scripts/prepare_starter_art.py`.
+Függősége: `python -m pip install -r scripts/requirements.txt`.
+Célzott ellenőrzés: `python -m unittest discover -s scripts`.
+Az eredeti JPG-ket meg kell őrizni. Az atlasz módosításához új frontend build
+kell; a publikus pálya JSON-jában a képkiválasztás és színezés új build nélkül
+módosítható.
 
 - [Magyar fejlesztési ütemterv](./development-roadmap.hu.md)
 - [English development roadmap](./development-roadmap.md)
 - [Játékmeneti szabályok](./gameplay-rules.hu.md)
 - [Feladvány- és látványterv](../plan/docs/gameplay-and-transitions.md)
 
-A teljes jóváhagyott terv még nem a prototípus funkciólistája: közös küldetésóra,
-teljes mentés/visszaállítás, halvány környezeti emlékezet, fénykitakarás, két
+A teljes jóváhagyott terv még nem a prototípus funkciólistája: halvány környezeti
+emlékezet, fénykitakarás, két
 kézi fény és feladványok következnek az ütemterv szerint. A térkép `Tab`,
 a némítás `M`; tekercsek ismeretlen alaprajzokat is felfedhetnek.

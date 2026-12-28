@@ -9,18 +9,26 @@
 - Pause, resume, and room restart controls in three languages.
 - Working strict TypeScript, Vitest, Vite build, and Playwright smoke test.
 - A keyboard-, mouse-, and touch-controlled player, room-boundary and interior
-  obstacle collisions, and a basic pause HUD; no puzzles, audio,
-  or finished hand-drawn content yet.
+  obstacle collisions, and a basic pause HUD; puzzles and audio are not
+  implemented yet. The floor remains prototype graphics.
+- A transparent starter atlas provides the static flashlight explorer, keys,
+  scroll, potion/chest and off/on wall-free switches. Validated per-object
+  appearance settings support frame selection and base/lit tints independently
+  of gameplay; scene lighting changes object color and brightness.
+- Drawn open/closed gates and repeating stone walls are implemented. The
+  second room's key unlocks the exit; the scroll is a separate completion condition.
 - A separately launched, validated JSON two-room traversal prototype supports
   key collection, single-use unlocking, shared open-door state, and backtracking.
   The original maze remains available; this is not a complete mission yet.
 - Persistent room-light switches, a required relic and optional treasure,
   an objective-gated exit, partial/full results, and fresh replay are implemented.
-  Clock and saving are still absent, so Milestone 2 is not complete.
+  A shared 60-second clock, one +15-second bonus, timeout, full current-state
+  snapshots, manual save/Continue and room-entry Retry are implemented.
+  Continue/Retry restore paused; reduced motion disables critical visual pulses.
 - The test room is a maze of thin partition walls; the player has a 9 px
   collision radius and 140 px/s movement speed, with a 240 px flashlight range.
-- Newly approved but not implemented: mission countdown, full save/restore,
-  environment memory, occlusion, torch, and puzzles.
+- Not implemented: overview map, traps, animated transitions, environment
+  memory, occlusion, torch, and puzzles.
 
 ## Planned Gameplay
 
@@ -84,7 +92,7 @@ belongs to polishing, not before the multi-room core loop.
   Store-to-scene flashlight synchronization is implemented and tested;
   scene-to-store events remain to be added.
 - [ ] Add localized display of scene-level errors.
-  WebGL unavailability now has a localized message; other startup and
+  WebGL unavailability and missing/invalid starter artwork have localized messages; other startup and
   scene-specific errors remain to be handled.
 - [x] Add a fixed-viewport and Phaser WebGL configuration test.
 - [x] Prepare CI to run `pnpm verify` (not yet verified on GitHub).
@@ -125,22 +133,24 @@ mission.
 - [x] Add simple mission objectives and full or partial completion using
   approved conditions.
 - [x] Add an imperative `GameHud` with relevant objectives and status.
-  Room/inventory/door/discovery/objective/treasure/lighting exist; clock is later.
+  Includes room/inventory/door/discovery/objective/treasure/lighting and clock.
 - [x] Add a result screen, replay, and return-to-menu actions.
   The current menu destination is the test maze; a full main menu is Milestone 5.
-- [ ] Add the shared mission countdown, single-use time bonuses, and timeout.
+- [x] Add the shared mission countdown, single-use time bonuses, and timeout.
 - [ ] Freeze the entire simulation in pause menu, hidden tab, map, and
   transitions.
-- [ ] Add versioned, validated full mission snapshots, room-entry checkpoints, and one persistent
+  Pause and hidden tabs are implemented; the map and animated transitions are not.
+- [x] Add versioned, validated full mission snapshots, room-entry checkpoints, and one persistent
   manual save per mission with menu resume.
-- [ ] Allow saving in gameplay/pause/map, not results/transitions; show errors
+- [x] Allow saving in gameplay/pause, not results; show errors
   explicitly and preserve the previous valid save on failure.
-- [ ] Retry restores the manual save or, if absent, the current room-entry
+  Map/transition rules will be integrated when those features exist.
+- [x] Retry restores the manual save or, if absent, the current room-entry
   snapshot; clock, inventory, and every room roll back together.
 - [ ] Add simple neutral room transitions; cinematic success is a later task.
 - [x] Add E2E tests for key → door → next room → return and for both full and
   partial completion.
-- [ ] Add focused clock, bonus, save, and restore tests, especially consumed
+- [x] Add focused clock, bonus, save, and restore tests, especially consumed
   key/open door consistency and resume after closing the browser.
 
 **Done when:** both rooms can be traversed in either direction, their states
@@ -318,7 +328,7 @@ project, and the main gameplay path is tested end to end.
 - [x] Add mission objectives and full and partial results using approved rules.
 - [x] Add a simple imperative HUD.
 - [x] Add result UI and E2E tests for traversal and completion.
-- [ ] Add mission countdown, bonuses, manual save, room-entry snapshots, and
+- [x] Add mission countdown, bonuses, manual save, room-entry snapshots, and
   full restore, with focused pause/save-safety tests.
 
 ### Sprint C — Data-Driven Level
@@ -327,7 +337,7 @@ project, and the main gameplay path is tested end to end.
 - [ ] Move the first multi-room level into JSON and validate the key rule.
 - [ ] Add `BootScene` and validation errors.
 - [ ] Add loading, connection, and key–door tests.
-- [ ] Validate mission time/bonuses and add a versioned save schema.
+- [x] Validate mission time/bonuses and add a versioned save schema.
 
 ## Design Decisions
 
@@ -339,6 +349,6 @@ viewpoint tolerances are level-design data, not implicit universal constants.
 ## Immediate Next Step
 
 Continue **Sprint B**: room/key/door state, switches, objectives, and results are implemented.
-Next come the shared
-mission countdown and full save/restore, with focused tests. Milestone 3 then
-formalizes JSON data; lighting/puzzles and cinematics follow later.
+The shared mission countdown and full current-state save/restore now have focused
+tests. Neutral animated room transitions remain in Milestone 2. Milestone 3 then
+formalizes the wider JSON level model; lighting/puzzles and cinematics follow later.

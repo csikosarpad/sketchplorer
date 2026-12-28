@@ -31,6 +31,9 @@ This document defines approved **Sketchplorer** gameplay, not the current protot
 - **Key Behavior:**
   - Keys are **single-use**: unlocking a matching door consumes the key from the inventory.
   - Unlocked doors **remain open** and never relock, preventing accidental soft-locks.
+  - A locked mission exit uses its own matching single-use key. Completing the
+    main objective or switching on room lighting does not unlock it. Escape
+    requires both the fulfilled objective and an open exit.
 - **In-Room Key Rule (Validation Requirement):** If a room contains at least one locked door, at least one key capable of opening a locked door in that room must be obtainable within the same room.
 - **Room Lighting and Switches:**
   - Light switches are optional per room (allowing intentionally dark rooms).
@@ -73,6 +76,15 @@ A level run can conclude with two distinct outcomes:
 ---
 
 ## 7. Mission Clock, Traps, Saving, and Retry
+
+**Implemented slice:** the first mission starts at 60 seconds and has one
++15-second bonus at `(500, 500)` in its first room. Pause and hidden tabs freeze
+the simulation; Continue and Retry restore paused. Manual saves and room-entry
+checkpoints restore all currently implemented multi-room state. At ≤15 seconds,
+the HUD pulses red and the flashlight flickers subtly (disabled for reduced motion).
+Key pickup marks a closed gate as unlockable; approach still opens it.
+The map, traps, animated transitions, environment memory and puzzles below remain
+planned; their future state must extend the versioned snapshot when implemented.
 
 - **Shared Clock:** One mandatory countdown for the entire multi-room mission; its positive starting time is validated level data. 90 seconds is not a universal default.
 - **Time Bonuses:** Positive durations defined in level data; each object is collectible once within the current mission state. +15 seconds is only an example.

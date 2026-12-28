@@ -82,6 +82,8 @@ describe('first mission', () => {
       const mission = new Mission(loadDefinition());
       mission.collectKey('entry-key');
       mission.enterDoor('passage');
+      mission.collectKey('hall-key');
+      expect(mission.openExit()).toBe(true);
       if (collectTreasure) mission.collectItem('treasure');
       expect(mission.completeAtExit()).toBeNull();
       mission.collectItem('relic');
@@ -105,6 +107,8 @@ describe('first mission', () => {
     const mission = new Mission(definition);
     mission.collectKey('entry-key');
     mission.enterDoor('passage');
+    mission.collectKey('hall-key');
+    mission.openExit();
     mission.collectItem('relic');
     expect(mission.completeAtExit()).toBeNull();
     mission.enterDoor('passage');
@@ -121,10 +125,79 @@ describe('first mission', () => {
     noExit.rooms[1].exit = null;
     expect(missionSchema.safeParse(noExit).success).toBe(false);
     const twoExits = loadDefinition();
-    twoExits.rooms[0].exit = { x: 1000, y: 330, width: 30, height: 60 };
+    twoExits.rooms[0].exit = {
+      id: 'entry-exit', locked: false, x: 1000, y: 330, width: 30, height: 60,
+    };
     expect(missionSchema.safeParse(twoExits).success).toBe(false);
     const duplicate = loadDefinition();
     duplicate.rooms[1].items[0].id = duplicate.rooms[0].switches[0].id;
     expect(missionSchema.safeParse(duplicate).success).toBe(false);
+  });
+
+  it('changes treasure artwork and colors without changing collection rules', () => {
+    const definition = loadDefinition();
+    definition.rooms[1].items[1].appearance = {
+      sprite: 'chest', tint: '#aaddff', litTint: '#ffffff',
+    };
+    const mission = new Mission(missionSchema.parse(definition));
+    mission.collectKey('entry-key');
+    mission.enterDoor('passage');
+    mission.collectKey('hall-key');
+    mission.openExit();
+    expect(mission.collectItem('treasure')).toBe(true);
+    expect(mission.collectItem('treasure')).toBe(false);
+    expect(mission.treasuresCollected).toBe(1);
+    expect(mission.treasureCount).toBe(1);
+    expect(mission.completeAtExit()).toBeNull();
+    mission.collectItem('relic');
+    expect(mission.completeAtExit()).toBe('full');
+  });
+
+  it('rejects unknown artwork, malformed colors and unrecognized appearance fields', () => {
+    for (const appearance of [
+      { sprite: 'missing' },
+      { sprite: 'chest', tint: 'blue' },
+      { sprite: 'potion', litTint: '#fff' },
+      { sprite: 'scroll', collisionRadius: 100 },
+    ]) {
+      const definition = loadDefinition();
+      const item = { ...definition.rooms[1].items[1], appearance };
+      const rooms = definition.rooms.map((room, index) => index === 1
+        ? { ...room, items: [room.items[0], item] } : room);
+      expect(missionSchema.safeParse({ ...definition, rooms }).success).toBe(false);
+    }
+  });
+
+  it('does not open the exit for a relic or room lighting, consumes only the exit key', () => {
+    const mission = new Mission(loadDefinition());
+    mission.collectKey('entry-key');
+    mission.enterDoor('passage');
+    mission.collectItem('relic');
+    mission.activateSwitch('hall-light');
+    expect(mission.canEnterExit()).toBe(false);
+    expect(mission.openExit()).toBe(false);
+    expect(mission.openDoors.has('mission-exit')).toBe(false);
+    expect(mission.completeAtExit()).toBeNull();
+    mission.collectKey('hall-key');
+    expect(mission.canEnterExit()).toBe(true);
+    expect(mission.openDoors.has('mission-exit')).toBe(false);
+    expect(mission.openExit()).toBe(true);
+    expect(mission.inventory.size).toBe(0);
+    expect(mission.openExit()).toBe(false);
+    mission.enterDoor('passage');
+    mission.enterDoor('passage');
+    expect(mission.openDoors.has('mission-exit')).toBe(true);
+    expect(mission.completeAtExit()).toBe('partial');
+  });
+
+  it('rejects exits that reuse connection IDs and keys that reference a different room', () => {
+    const definition = loadDefinition();
+    const exit = definition.rooms[1].exit;
+    if (!exit) throw new Error('Missing test exit');
+    exit.id = 'passage';
+    expect(missionSchema.safeParse(definition).success).toBe(false);
+    const foreignKey = loadDefinition();
+    foreignKey.rooms[0].keys[0].doorId = 'mission-exit';
+    expect(missionSchema.safeParse(foreignKey).success).toBe(false);
   });
 });

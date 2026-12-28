@@ -19,6 +19,7 @@ test('production build loads its assets and configuration from a subdirectory', 
     '.js': 'text/javascript',
     '.css': 'text/css',
     '.json': 'application/json',
+    '.png': 'image/png',
   };
   const server = createServer(async (request, response) => {
     const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
@@ -65,6 +66,8 @@ test('production build loads its assets and configuration from a subdirectory', 
       path.startsWith(`${prefix}assets/`) && path.endsWith('.css') && status === 200)).toBe(true);
     await page.getByRole('button', { name: 'Start mission', exact: true }).click();
     await expect(page.locator('.mission-status')).toContainText('Room 1/2');
+    expect([...responses].some(([path, status]) =>
+      path.startsWith(`${prefix}assets/starter-art-`) && path.endsWith('.png') && status === 200)).toBe(true);
     expect(responses.get(`${prefix}levels/first-mission.json`)).toBe(200);
     expect(errors).toEqual([]);
   } finally {

@@ -7,8 +7,19 @@ Az implementált szelet külön indítható két szobás prototípus:
 kulcsfelvétel, egyszeri ajtónyitás, állapotmegőrző visszatérés, tartós
 szobakapcsolók, kötelező ereklye, opcionális kincs, főcélhoz kötött kijárat és
 részleges/teljes eredmény friss újrajátszással. A tárgyak odasétálással
-aktiválhatók, nem láthatatlan tintás nyomok. Az alábbi
-óra/mentés/fényfeladvány/látványmechanikák még nem készültek el.
+aktiválhatók, nem láthatatlan tintás nyomok. A játékos, kulcs, tekercs,
+fiola/láda és fal nélküli ki/be kapcsoló rajzolt, átlátszó atlaszból jelenik meg;
+képkiválasztás és színezés pályaadat, az ütközési méretek nem változtak.
+A kapuknak nyitott/zárt rajza, a falaknak ismétlődő kőtextúrája van.
+A második szoba kijáratát a saját kulcsa nyitja; a tekercs csak befejezési feltétel. A
+közös óra, egyszeri bónusz, teljes jelenlegi küldetésmentés és újrapróbálás
+elkészült. Az első küldetés kezdőideje 60 mp, első szobájában `(500, 500)`
+helyen egy +15 mp-es bónusszal. Mentésfolytatás és újrapróbálás szüneteltetve
+indul. A kézi mentés tartós, a szobabelépési pont futás közben memóriában él.
+Kulcsfelvételkor a még zárt kapu feloldhatóságot jelez; a valódi nyitás továbbra
+is odasétáláskor történik. Térkép, csapdák, környezeti emlékezet,
+fényfeladványok és filmszerű mechanikák még nem készültek el; a mentés nem
+tartalmaz ezekhez működést sugalló üres helyettesítő állapotokat.
 A jóváhagyott szabályokat a [játékmeneti döntések](../../docs/gameplay-rules.hu.md),
 a megvalósítás sorrendjét a [fejlesztési ütemterv](../../docs/development-roadmap.hu.md)
 tartalmazza. A koncepcióképek hangulati referenciák, nem kötelező képpontos minták.

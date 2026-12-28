@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import starterAtlas from '../src/assets/sprites/starter-art.json' with { type: 'json' };
+import { SPRITE_PROFILES } from '../src/types/spriteAppearance';
+import { missionSchema } from '../src/types/mission';
+import { missionSnapshotSchema } from '../src/types/missionSnapshot';
+import { Mission } from '../src/game/Mission';
+
 function collectRuntimeErrors(page: Page): string[] {
   const errors: string[] = [];
 
@@ -106,8 +112,59 @@ async function roomBrightness(
   }), region);
 }
 
+const explorerOffsets = new WeakMap<Page, { x: number; y: number }>();
+
+test('reports missing or invalid artwork instead of rendering placeholders', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'languages', { configurable: true, value: ['hu-HU'] });
+  });
+  for (const invalidImage of [false, true]) {
+    await page.route('**/starter-art.png', (route) => route.fulfill(invalidImage
+      ? { status: 200, contentType: 'image/png', body: 'not an image' }
+      : { status: 404 }));
+    await page.goto('/');
+    await expect(page.getByRole('alert')).toContainText('Nem sikerült betölteni a játék képeit.');
+    await expect(page.locator('canvas')).toHaveCount(0);
+    await page.unroute('**/starter-art.png');
+  }
+});
+
 async function explorerPosition(page: Page): Promise<{ x: number; y: number } | null> {
-  return page.evaluate(() => new Promise<{ x: number; y: number } | null>((resolve, reject) => {
+  let offset = explorerOffsets.get(page);
+  if (!offset) {
+    offset = await page.evaluate(async ({ frame, profile }) => {
+      const image = new Image();
+      image.src = '/src/assets/sprites/starter-art.png';
+      await image.decode();
+      const scale = Math.min(profile.width / frame.w, profile.height / frame.h);
+      const width = frame.w * scale;
+      const height = frame.h * scale;
+      const canvas = new OffscreenCanvas(Math.ceil(width), Math.ceil(height));
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) throw new Error('Unable to inspect the explorer artwork');
+      context.drawImage(image, frame.x, frame.y, frame.w, frame.h, 0, 0, width, height);
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      let x = 0;
+      let y = 0;
+      let count = 0;
+      for (let index = 0; index < data.length; index += 4) {
+        const red = data[index] * ((profile.tint >> 16) & 255) / 255;
+        const green = data[index + 1] * ((profile.tint >> 8) & 255) / 255;
+        const blue = data[index + 2] * (profile.tint & 255) / 255;
+        if (data[index + 3] >= 240 && red > 60
+          && red > green * 1.11 && red < green * 1.4
+          && green > blue * 1.22 && green < blue * 1.65) {
+          x += (index / 4) % canvas.width + 0.5;
+          y += Math.floor(index / 4 / canvas.width) + 0.5;
+          count += 1;
+        }
+      }
+      if (count === 0) throw new Error('Unable to locate tinted explorer pixels');
+      return { x: x / count - width / 2, y: y / count - height / 2 };
+    }, { frame: starterAtlas.frames.explorer.frame, profile: SPRITE_PROFILES.explorer });
+    explorerOffsets.set(page, offset);
+  }
+  return page.evaluate((offset) => new Promise<{ x: number; y: number } | null>((resolve, reject) => {
     // Read after Phaser renders, before WebGL's drawing buffer is discarded.
     requestAnimationFrame(() => {
       const source = document.querySelector('canvas');
@@ -130,9 +187,10 @@ async function explorerPosition(page: Page): Promise<{ x: number; y: number } | 
       for (let y = 0; y < source.height; y += 1) {
         for (let x = 0; x < source.width; x += 1) {
           const index = (y * source.width + x) * 4;
-          if (data[index] >= 200 && data[index] <= 220
-            && data[index + 1] >= 170 && data[index + 1] <= 195
-            && data[index + 2] >= 125 && data[index + 2] <= 150) {
+          if (data[index] > 60 && data[index] > data[index + 1] * 1.11
+            && data[index] < data[index + 1] * 1.4
+            && data[index + 1] > data[index + 2] * 1.22
+            && data[index + 1] < data[index + 2] * 1.65) {
             totalX += x + 0.5;
             totalY += y + 0.5;
             count += 1;
@@ -141,10 +199,11 @@ async function explorerPosition(page: Page): Promise<{ x: number; y: number } | 
       }
 
       resolve(count > 0
-        ? { x: totalX / count / source.width, y: totalY / count / source.height }
+        ? { x: (totalX / count - offset.x) / source.width,
+          y: (totalY / count - offset.y) / source.height }
         : null);
     });
-  }));
+  }), offset);
 }
 
 test('measures the explorer at native resolution regardless of canvas scaling', async ({ page }) => {
@@ -198,13 +257,14 @@ for (const pointerMovement of ['stop-at-obstacle', 'pathfinding']) {
   test(`preserves mission keys and doors while backtracking (${pointerMovement})`, async ({ page }) => {
     test.setTimeout(90000);
     const errors = collectRuntimeErrors(page);
+    await useLongMission(page);
     await page.route('**/game-config.json', (route) => route.fulfill({ json: { pointerMovement } }));
     await page.goto('/');
     await page.getByRole('button', { name: 'Start mission', exact: true }).click();
     const status = page.locator('.mission-status');
     await expect(status).toHaveText('Room 1/2 · Visited: 1 · Keys: 0 · Open doors: 0');
     await expect(page.getByRole('button', { name: 'Restart', exact: true })).toBeHidden();
-    await expect(page.getByText('Room traversal prototype', { exact: false })).toBeVisible();
+    await expect(page.getByText('Timed mission', { exact: false })).toBeVisible();
 
     // Approach the locked door above the key, then move down to its collision face.
     await moveExplorerTo(page, 'y', 300);
@@ -267,12 +327,64 @@ async function clickRoomPoint(page: Page, x: number, y: number): Promise<void> {
   await canvas.click({ position: { x: box.width * x / 1280, y: box.height * y / 720 } });
 }
 
+async function useLongMission(page: Page): Promise<void> {
+  // These regressions test traversal, not the production mission's 60-second limit.
+  await page.route('**/levels/first-mission.json', async (route) => {
+    const response = await route.fetch();
+    const definition = missionSchema.parse(await response.json());
+    definition.startingTimeMs = 180000;
+    await route.fulfill({ json: definition });
+  });
+}
+
+test('renders configurable key colors under flashlight and room lighting', async ({ page }) => {
+  await page.route('**/levels/first-mission.json', async (route) => {
+    const response = await route.fetch();
+    const definition = missionSchema.parse(await response.json());
+    definition.rooms[0].keys[0].appearance = {
+      sprite: 'key', tint: '#5599ff', litTint: '#ff9955',
+    };
+    await route.fulfill({ json: definition });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start mission', exact: true }).click();
+  await expect(page.locator('.mission-status')).toContainText('Room 1/2');
+  const box = await page.locator('canvas').boundingBox();
+  if (!box) throw new Error('Unable to locate the canvas');
+  await page.mouse.move(box.x + box.width * 800 / 1280, box.y + box.height * 360 / 720);
+
+  const coloredPixels = (dominant: 'red' | 'blue') => page.evaluate((dominant) =>
+    new Promise<number>((resolve, reject) => requestAnimationFrame(() => {
+      const source = document.querySelector('canvas');
+      if (!source) return reject(new Error('Unable to inspect key artwork'));
+      const canvas = new OffscreenCanvas(44, 44);
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) return reject(new Error('Unable to inspect key colors'));
+      context.drawImage(source, 778, 338, 44, 44, 0, 0, 44, 44);
+      const { data } = context.getImageData(0, 0, 44, 44);
+      let count = 0;
+      for (let index = 0; index < data.length; index += 4) {
+        const color = data[index + (dominant === 'red' ? 0 : 2)];
+        const opposite = data[index + (dominant === 'red' ? 2 : 0)];
+        if (color > 30 && color > opposite * 2) count += 1;
+      }
+      resolve(count);
+    })), dominant);
+  await expect.poll(() => coloredPixels('blue')).toBeGreaterThan(20);
+  await clickRoomPoint(page, 640, 250);
+  await expect(page.locator('.mission-objectives')).toContainText('Light: On', { timeout: 25000 });
+  await expect.poll(() => coloredPixels('red')).toBeGreaterThan(20);
+  await expect.poll(() => coloredPixels('blue')).toBe(0);
+  await expect(page.locator('.mission-status')).toContainText('Keys: 0');
+});
+
 const missionExpect = expect.configure({ timeout: 25000 });
 
 test('preserves switched lighting, requires the relic and shows a localized partial result', async ({ page }) => {
   const expect = missionExpect;
   test.setTimeout(180000);
   const errors = collectRuntimeErrors(page);
+  await useLongMission(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Start mission', exact: true }).click();
   const status = page.locator('.mission-status');
@@ -294,21 +406,26 @@ test('preserves switched lighting, requires the relic and shows a localized part
   await clickRoomPoint(page, 1110, 360);
   await expect(status).toContainText('Room 2/2');
 
-  // Bypass the relic to reach the exit before fulfilling the mandatory objective.
+  // Bypass the exit key, then prove that the relic alone does not open the gate.
   await clickRoomPoint(page, 650, 480);
   await expect.poll(async () => (await explorerPosition(page))?.x ?? 0)
     .toBeGreaterThan(625 / 1280);
-  await clickRoomPoint(page, 1130, 360);
-  await expect.poll(async () => (await explorerPosition(page))?.x ?? 0)
-    .toBeGreaterThan(1100 / 1280);
-  await expect(page.locator('.mission-result')).toHaveCount(0);
-  await expect(objectives).toContainText('Relics: 0/1');
   await clickRoomPoint(page, 800, 360);
   await expect(objectives).toContainText('Relics: 1/1');
+  await expect(status).toContainText('Keys: 0');
+  await clickRoomPoint(page, 1130, 360);
+  await expect.poll(async () => (await explorerPosition(page))?.x ?? 0)
+    .toBeGreaterThan(1090 / 1280);
+  const blockedExit = await explorerPosition(page);
+  expect((blockedExit?.x ?? 1) * 1280).toBeLessThan(1093);
+  await expect(page.locator('.mission-result')).toHaveCount(0);
+  await expect(status).toContainText('Open doors: 1');
+  await clickRoomPoint(page, 400, 360);
+  await expect(status).toContainText('Keys: 1');
   await expect(objectives).toContainText('Treasure: 0/1');
   await clickRoomPoint(page, 1115, 360);
   await expect(page.getByRole('heading', { name: 'Mission completed — partial exploration' }))
-    .toBeFocused({ timeout: 10000 });
+    .toBeFocused();
   const stopped = await explorerPosition(page);
   if (!stopped) throw new Error('Unable to find completed mission explorer');
   await page.keyboard.press('d', { delay: 400 });
@@ -335,6 +452,13 @@ test('collects optional treasure for a full result and starts a fresh replay', a
   test.setTimeout(180000);
   const errors = collectRuntimeErrors(page);
   await page.route('**/game-config.json', (route) => route.fulfill({ json: { pointerMovement: 'pathfinding' } }));
+  await page.route('**/levels/first-mission.json', async (route) => {
+    const response = await route.fetch();
+    const definition = missionSchema.parse(await response.json());
+    definition.rooms[1].items[1].appearance = { sprite: 'chest', tint: '#aaddff' };
+    definition.startingTimeMs = 180000;
+    await route.fulfill({ json: definition });
+  });
   await page.goto('/');
   await page.getByRole('button', { name: 'Start mission', exact: true }).click();
   const status = page.locator('.mission-status');
@@ -344,6 +468,8 @@ test('collects optional treasure for a full result and starts a fresh replay', a
   await expect(status).toContainText('Keys: 1');
   await clickRoomPoint(page, 1110, 360);
   await expect(status).toContainText('Room 2/2');
+  await clickRoomPoint(page, 400, 360);
+  await expect(status).toContainText('Keys: 1');
   await clickRoomPoint(page, 800, 360);
   await expect(objectives).toContainText('Relics: 1/1');
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
@@ -354,8 +480,7 @@ test('collects optional treasure for a full result and starts a fresh replay', a
   await clickRoomPoint(page, 800, 500);
   await expect(objectives).toContainText('Treasure: 1/1');
   await clickRoomPoint(page, 1115, 360);
-  await expect(page.getByRole('heading', { name: 'Mission completed — full exploration' }))
-    .toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole('heading', { name: 'Mission completed — full exploration' })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Play again', exact: true }).scrollIntoViewIfNeeded();
   await expect(page.getByRole('button', { name: 'Play again', exact: true })).toBeInViewport();
@@ -366,6 +491,223 @@ test('collects optional treasure for a full result and starts a fresh replay', a
   await clickRoomPoint(page, 800, 360);
   await expect(status).toContainText('Keys: 1');
   expect(errors).toEqual([]);
+});
+
+test.describe('mission clock and saving', () => {
+  test('counts time with the light off and freezes pause and hidden tabs', async ({ page }) => {
+    test.setTimeout(60000);
+    const errors = collectRuntimeErrors(page);
+    await page.addInitScript(() => localStorage.setItem('sketchplorer-game',
+      JSON.stringify({ state: { flashlightEnabled: false }, version: 0 })));
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Start mission', exact: true }).click();
+    const timer = page.getByRole('timer');
+    await expect(timer).toHaveText('Time: 01:00');
+    await expect(timer).not.toHaveClass(/critical/);
+    await expect(timer).not.toHaveText('Time: 01:00', { timeout: 15000 });
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
+    const pausedTime = await timer.textContent();
+    await page.waitForTimeout(1200);
+    await expect(timer).toHaveText(pausedTime ?? '');
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
+    await expect(timer).toHaveText(pausedTime ?? '');
+    await page.getByRole('button', { name: 'Resume', exact: true }).click();
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    const hiddenTime = await timer.textContent();
+    await page.waitForTimeout(1500);
+    await expect(timer).toHaveText(hiddenTime ?? '');
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(timer).not.toHaveText(hiddenTime ?? '', { timeout: 15000 });
+    expect(errors).toEqual([]);
+  });
+
+  test('saves and continues the whole mission paused without regenerating its time bonus', async ({ page }) => {
+    const expect = missionExpect;
+    test.setTimeout(180000);
+    const errors = collectRuntimeErrors(page);
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('sketchplorer-game')) localStorage.setItem('sketchplorer-game',
+        JSON.stringify({ state: { flashlightEnabled: false }, version: 0 }));
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Start mission', exact: true }).click();
+    const status = page.locator('.mission-status');
+    const objectives = page.locator('.mission-objectives');
+    await clickRoomPoint(page, 500, 500);
+    await expect(page.getByRole('status')).toHaveText('+15s');
+    await clickRoomPoint(page, 640, 250);
+    await expect(objectives).toContainText('Light: On');
+    await clickRoomPoint(page, 800, 360);
+    await expect(status).toContainText('Keys: 1');
+    await expect(page.getByRole('status')).toContainText('+15s');
+    await expect(status).toContainText('Open doors: 0');
+    await clickRoomPoint(page, 1110, 360);
+    await expect(status).toContainText('Room 2/2');
+    await clickRoomPoint(page, 800, 360);
+    await expect(objectives).toContainText('Relics: 1/1');
+    await clickRoomPoint(page, 800, 500);
+    await expect(objectives).toContainText('Treasure: 1/1');
+    await clickRoomPoint(page, 600, 250);
+    await expect(objectives).toContainText('Light: On');
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
+    await page.getByRole('button', { name: 'Save mission', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText('Paused · Mission saved.');
+    const readSaved = async () => missionSnapshotSchema.parse(await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('sketchplorer-mission:first-mission') ?? 'null')));
+    const saved = await readSaved();
+    expect(saved.visitedRooms).toEqual(['entry', 'hall']);
+    expect(saved.litRooms).toEqual(['entry', 'hall']);
+    expect(saved.collectedItems).toEqual(['relic', 'treasure']);
+    expect(saved.collectedBonusIds).toEqual(['entry-time']);
+    expect(saved.inventory).toEqual(['hall-key']);
+    expect(saved.light.enabled).toBe(false);
+    await page.reload();
+    await page.getByRole('button', { name: 'Continue saved mission', exact: true }).click();
+    await expect(status).toHaveText('Room 2/2 · Visited: 2 · Keys: 1 · Open doors: 1');
+    await expect(objectives).toHaveText('Relics: 1/1 · Treasure: 1/1 · Light: On');
+    await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
+    const restoredTime = await page.getByRole('timer').textContent();
+    await page.waitForTimeout(1200);
+    await expect(page.getByRole('timer')).toHaveText(restoredTime ?? '');
+    await page.getByRole('button', { name: 'Save mission', exact: true }).click();
+    expect(await readSaved()).toEqual(saved);
+    await page.getByRole('button', { name: 'Resume', exact: true }).click();
+    await clickRoomPoint(page, 170, 360);
+    await expect(status).toContainText('Room 1/2');
+    await clickRoomPoint(page, 500, 500);
+    await expect.poll(async () => {
+      const position = await explorerPosition(page);
+      return position ? Math.hypot(position.x * 1280 - 500, position.y * 720 - 500) : Infinity;
+    }).toBeLessThan(8);
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
+    await page.getByRole('button', { name: 'Save mission', exact: true }).click();
+    const after = await readSaved();
+    expect(after.collectedBonusIds).toEqual(['entry-time']);
+    expect(after.clock.remainingMs).toBeLessThan(saved.clock.remainingMs);
+    expect(after.clock.remainingMs + after.clock.elapsedMs).toBeCloseTo(75000, 3);
+    expect(after.collectedItems).toEqual(saved.collectedItems);
+    expect(errors).toEqual([]);
+    await page.evaluate(() => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key: string, value: string) {
+        if (key.startsWith('sketchplorer-mission:')) throw new DOMException('Storage full', 'QuotaExceededError');
+        original.call(this, key, value);
+      };
+    });
+    await page.getByRole('button', { name: 'Save mission', exact: true }).click();
+    await expect(page.getByRole('status')).toContainText('Unable to save. Your previous save has not been replaced.');
+    expect(await readSaved()).toEqual(after);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('Unable to save mission:');
+  });
+
+  test('times out and retries the current room-entry checkpoint paused', async ({ page }) => {
+    test.setTimeout(90000);
+    const errors = collectRuntimeErrors(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('**/levels/first-mission.json', async (route) => {
+      const definition = missionSchema.parse(await (await route.fetch()).json());
+      definition.startingTimeMs = 8000;
+      definition.rooms[0].keys[0].position = { x: 640, y: 360 };
+      await route.fulfill({ json: definition });
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Start mission', exact: true }).click();
+    await expect(page.locator('.mission-status')).toContainText('Keys: 1');
+    await expect(page.getByRole('status')).toContainText('A closed gate can now be unlocked.');
+    await expect(page.getByRole('timer')).toHaveClass(/critical/);
+    await expect(page.getByRole('timer')).toHaveCSS('opacity', '1');
+    await expect.poll(() => page.evaluate(() => new Promise<number>((resolve, reject) =>
+      requestAnimationFrame(() => {
+        const source = document.querySelector('canvas');
+        const context = new OffscreenCanvas(40, 80).getContext('2d');
+        if (!source || !context) return reject(new Error('Unable to inspect gate hint'));
+        context.drawImage(source, 1088, 320, 40, 80, 0, 0, 40, 80);
+        const { data } = context.getImageData(0, 0, 40, 80);
+        let count = 0;
+        for (let index = 0; index < data.length; index += 4) {
+          if (data[index + 1] > 40 && data[index + 1] > data[index] * 1.3
+            && data[index + 1] > data[index + 2] * 1.05) count += 1;
+        }
+        resolve(count);
+      })))).toBeGreaterThan(50);
+    await clickRoomPoint(page, 1110, 360);
+    await expect(page.locator('.mission-status')).toContainText('Room 2/2', { timeout: 30000 });
+    await expect(page.getByRole('heading', { name: 'Mission failed — time ran out' })).toBeFocused({ timeout: 60000 });
+    await page.getByRole('button', { name: 'Retry', exact: true }).click();
+    await expect(page.locator('.mission-status')).toHaveText('Room 2/2 · Visited: 2 · Keys: 0 · Open doors: 1');
+    await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Save mission', exact: true }).click();
+    const snapshot = missionSnapshotSchema.parse(await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('sketchplorer-mission:first-mission') ?? 'null')));
+    expect(snapshot.position).toEqual({ x: 220, y: 360 });
+    expect(snapshot.clock.remainingMs).toBeGreaterThan(0);
+    expect(snapshot.clock.remainingMs).toBeLessThan(8000);
+    const time = await page.getByRole('timer').textContent();
+    await page.waitForTimeout(1500);
+    await expect(page.getByRole('timer')).toHaveText(time ?? '');
+    expect(errors).toEqual([]);
+  });
+
+  test('prefers the manual save on retry and reports corrupt saves without overwriting them', async ({ page }) => {
+    test.setTimeout(60000);
+    await page.route('**/levels/first-mission.json', async (route) => {
+      const definition = missionSchema.parse(await (await route.fetch()).json());
+      definition.startingTimeMs = 1800;
+      const model = new Mission(definition);
+      model.collectKey('entry-key');
+      await page.evaluate((snapshot) => localStorage.setItem('sketchplorer-mission:first-mission', JSON.stringify(snapshot)), {
+        version: 1, missionId: definition.id, definitionSignature: JSON.stringify(definition),
+        ...model.snapshotState(), position: { x: 800, y: 360 },
+        clock: { remainingMs: 1600, elapsedMs: 200 },
+        light: { type: 'flashlight', enabled: false, aim: { x: 1000, y: 360 }, elapsedSeconds: 0.2 },
+      });
+      await route.fulfill({ json: definition });
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Start mission', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeVisible({ timeout: 20000 });
+    await page.getByRole('button', { name: 'Retry', exact: true }).click();
+    await expect(page.locator('.mission-status')).toContainText('Keys: 1');
+    await expect.poll(async () => Math.abs(((await explorerPosition(page))?.x ?? 0) * 1280 - 800)).toBeLessThan(2);
+    await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sketchplorer-game') ?? 'null')
+      .state.flashlightEnabled)).toBe(false);
+    await page.evaluate(() => localStorage.setItem('sketchplorer-mission:first-mission', '{'));
+    await page.getByRole('button', { name: 'Resume', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeVisible({ timeout: 20000 });
+    await page.getByRole('button', { name: 'Retry', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('Unable to restore the mission.');
+    expect(await page.evaluate(() => localStorage.getItem('sketchplorer-mission:first-mission'))).toBe('{');
+  });
+
+  test('reports missing and corrupt saves on continue and permits a fresh mission', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Continue saved mission', exact: true }).click();
+    await expect(page.getByRole('alert')).toHaveText('No saved mission was found.');
+    await expect(page.locator('canvas')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Back to test room', exact: true }).click();
+    await page.evaluate(() => localStorage.setItem('sketchplorer-mission:first-mission', '{'));
+    await page.getByRole('button', { name: 'Continue saved mission', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('Unable to restore the save:');
+    expect(await page.evaluate(() => localStorage.getItem('sketchplorer-mission:first-mission'))).toBe('{');
+    await page.getByRole('button', { name: 'Start a new mission', exact: true }).click();
+    await expect(page.locator('.mission-status')).toContainText('Room 1/2');
+  });
 });
 
 test('uses obstacle avoidance when configured and reloaded', async ({ page }) => {
@@ -587,7 +929,7 @@ test('pauses, resumes and restarts the scene without retaining movement', async 
     window.dispatchEvent(new Event('languagechange'));
   });
   await expect(page.getByRole('status')).toHaveText('Szüneteltetve');
-  await page.getByRole('button', { name: 'Folytatás' }).click();
+  await page.getByRole('button', { name: 'Folytatás', exact: true }).click();
   await expect(page.getByRole('status')).toBeEmpty();
   const resumedPosition = await explorerPosition(page);
   if (!resumedPosition) {

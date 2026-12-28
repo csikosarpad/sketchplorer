@@ -10,17 +10,25 @@
 - Működő strict TypeScript, Vitest, Vite build és Playwright füstteszt.
 - Van billentyűzettel, egérkattintással és koppintással mozgatható játékos,
   szobahatár- és belső akadályütközés, valamint alap szünet-HUD; feladvány,
-  hang és valódi rajzolt tartalom még nincs.
+  hang még nincs; a padló prototípusgrafika.
+- Átlátszó starter atlasz a statikus elemlámpás játékoshoz, kulcshoz,
+  tekercshez, fiola/láda kincshez és fal nélküli ki/be kapcsolókhoz.
+  Validált tárgyankénti képkiválasztás és alap/bekapcsolt színezés, a
+  játékszabályoktól függetlenül; a fény a tárgyak színére/fényességére is hat.
+- Rajzolt nyitott/zárt kapuk és ismétlődő kőfalak. A második szoba kulcsa
+  a kijáratot nyitja; a tekercs ettől különálló teljesítési feltétel.
 - Külön indítható, validált JSON-ből betöltött két szobás bejárási prototípus:
   kulcsfelvétel, egyszeri kulcselhasználás, közös nyitott ajtóállapot és visszatérés.
   A tesztlabirintus megmaradt; ez még nem teljes küldetés.
 - Tartós szobavilágítási kapcsolók, kötelező ereklye és opcionális kincs,
   főcélhoz kötött kijárat, részleges/teljes eredmény és friss újrajátszás.
-  Óra és mentés még nincs, így a teljes 2. mérföldkő továbbra sincs kész.
+  Közös 60 mp-es óra, egy +15 mp-es bónusz, lejárati kudarc, teljes jelenlegi
+  pillanatkép, kézi mentés/folytatás és szobabelépési újrapróbálás elkészült.
+  A visszaállítás szüneteltetve indul; csökkentett mozgásnál nincs kritikus pulzus.
 - A tesztszoba vékony válaszfalakból álló labirintus; a játékos ütközési
   sugara 9 px, sebessége 140 px/s, a fénykúp hatótávja 240 px.
-- Az alábbi új döntések még nem implementáltak: küldetésóra, teljes
-  mentés/visszaállítás, környezeti emlékezet, kitakarás, fáklya és feladványok.
+- Még nem implementált: térkép, csapdák, animált átmenetek, környezeti emlékezet,
+  kitakarás, fáklya és feladványok.
 
 ## Tervezett játékmenet
 
@@ -90,7 +98,7 @@ felelősségi körök összekeverednének.
   A lámpabeállítás store → jelenet szinkronizálása elkészült és tesztelt;
   a jelenet → store események még hátravannak.
 - [ ] Jelenetspecifikus hibák lokalizált megjelenítése.
-  A WebGL hiányát már lokalizált üzenet jelzi; a többi indulási és
+  A WebGL hiányát és a hibás/hiányzó starter képeket lokalizált üzenet jelzi; a többi indulási és
   jelenetspecifikus hiba kezelése még hátravan.
 - [x] Egységes Phaser WebGL használat, fix nézőtér és skálázási teszt.
 - [x] CI-alap előkészítése a `pnpm verify` futtatásához (GitHubon még nem
@@ -134,22 +142,24 @@ küldetésként befejezhető legyen.
 - [x] Egyszerű küldetéscélok és teljes vagy részleges befejezés a jóváhagyott
   feltételek szerint.
 - [x] Imperatív `GameHud` a releváns célok és állapotok kijelzésével.
-  Szoba/leltár/ajtó/bejártság/cél/kincs/világítás elkészült; az óra később bővíti.
+  Szoba/leltár/ajtó/bejártság/cél/kincs/világítás és óra is szerepel.
 - [x] Eredményképernyő, újrajátszás és visszatérés a menübe.
   A jelenlegi menücél a tesztlabirintus; teljes főmenü az 5. mérföldkőben készül.
-- [ ] Közös küldetésóra és egyszer felvehető időbónuszok; lejárati kudarc.
+- [x] Közös küldetésóra és egyszer felvehető időbónuszok; lejárati kudarc.
 - [ ] Teljes szimuláció szüneteltetése szünetmenüben, háttérlapon, térképen
   és átmenetek alatt.
-- [ ] Verziózott, validált teljes küldetés-pillanatkép, szobabelépési visszaállási pont és egy
+  Szünet és háttérlap kész; térkép és animált átmenetek még nincsenek.
+- [x] Verziózott, validált teljes küldetés-pillanatkép, szobabelépési visszaállási pont és egy
   tartós kézi mentés küldetésenként, menüből folytatással.
-- [ ] Mentés játékban/szünetben/térképen; tiltás eredmény és átmenet alatt;
+- [x] Mentés játékban/szünetben; tiltás eredmény alatt;
   hibák explicit lokalizált jelzése, korábbi érvényes mentés védelme.
-- [ ] Újrapróbálás a kézi mentésre, hiányában az aktuális szobabelépési
+  Térkép/átmenet szabályai e funkciók megvalósításakor kapcsolódnak be.
+- [x] Újrapróbálás a kézi mentésre, hiányában az aktuális szobabelépési
   pillanatképre; óra, leltár és minden szoba együtt áll vissza.
 - [ ] Egyszerű semleges szobaváltás; a filmszerű sikerjelenet későbbi feladat.
 - [x] E2E tesztek a kulcs → ajtó → másik szoba → visszatérés útvonalra és a
   teljes, illetve részleges befejezésre.
-- [ ] Célzott óra-, bónusz-, mentés- és visszaállítási tesztek, különösen
+- [x] Célzott óra-, bónusz-, mentés- és visszaállítási tesztek, különösen
   elfogyasztott kulcs/nyitott ajtó konzisztenciára és böngésző utáni folytatásra.
 
 **Kész, ha:** a két szoba között mindkét irányban lehet közlekedni, az
@@ -324,7 +334,7 @@ buildelhető és telepíthető; a fő játékút végponttól végpontig tesztel
 - [x] Küldetéscélok, teljes és részleges eredmény jóváhagyott szabályokkal.
 - [x] Egyszerű imperatív HUD.
 - [x] Eredményképernyő és E2E tesztek a bejárásra és a befejezésekre.
-- [ ] Küldetésóra, bónuszok, kézi mentés, szobabelépési pillanatkép és
+- [x] Küldetésóra, bónuszok, kézi mentés, szobabelépési pillanatkép és
   teljes visszaállítás; célzott szünet- és mentésbiztonsági tesztek.
 
 ### Sprint C — Adatvezérelt pálya
@@ -334,7 +344,7 @@ buildelhető és telepíthető; a fő játékút végponttól végpontig tesztel
   validálása.
 - [ ] `BootScene` és validációs hibák.
 - [ ] Pályabetöltési, kapcsolati és kulcs–ajtó tesztek.
-- [ ] Küldetésidő/bónuszok validálása és verziózott mentésséma.
+- [x] Küldetésidő/bónuszok validálása és verziózott mentésséma.
 
 ## Játéktervezési döntések
 
@@ -347,6 +357,7 @@ hallgatólagos, minden pályára érvényes konstansok.
 ## Következő konkrét lépés
 
 Folytatható a **Sprint B**: a szobakapcsolat, kulcs/ajtó állapot, kapcsolók,
-célok és eredmények elkészültek. Következik a közös küldetésóra
-és teljes mentés/visszaállítás, célzott tesztekkel. Ezután a 3. mérföldkő
-formalizálja a JSON-adatokat; fény/feladvány és filmszerű látvány később jön.
+célok és eredmények elkészültek. A közös óra és a teljes jelenlegi
+mentés/visszaállítás célzott teszteket kapott. A 2. mérföldkőből még az egyszerű
+animált szobaváltás maradt. Ezután a 3. mérföldkő a szélesebb JSON-pályamodellt
+formalizálja; fény/feladvány és filmszerű látvány később jön.

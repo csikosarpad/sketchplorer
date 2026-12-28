@@ -31,6 +31,9 @@ Ez a dokumentum rögzíti a **Sketchplorer** jóváhagyott játékmeneti szabál
 - **Kulcsok működése:**
   - Egy kulcs **egyszer használatos**: a hozzá tartozó zárt ajtó kinyitásakor elhasználódik (eltűnik az eszköztárból).
   - A kinyitott ajtók **nyitva maradnak**, nem záródnak vissza, így a játékos nem tudja véletlenül kizárni magát.
+  - A zárt küldetéskijáratot a saját, hozzá rendelt egyszer használatos kulcs
+    nyitja. A főcél teljesítése és a szobavilágítás nem nyitja ki. A kijutáshoz
+    a teljesített főcél és a nyitott kijárat egyaránt szükséges.
 - **Szobán belüli kulcsszabály (validációs követelmény):** Ha egy szobában zárt ajtó található, ugyanabban a szobában legalább egy olyan kulcsnak elérhetőnek kell lennie, amely annak a szobának valamelyik zárt ajtaját nyitja.
 - **Szobavilágítás és kapcsolók:**
   - A villanykapcsoló nem kötelező eleme minden szobának (így tervezhetők kifejezetten sötét helyiségek is).
@@ -73,6 +76,16 @@ A pálya befejezése kétféle eredménnyel zárulhat:
 ---
 
 ## 7. Küldetésóra, csapdák, mentés és újrapróbálás
+
+**Megvalósított szelet:** az első küldetés 60 másodpercről indul, első szobájában
+`(500, 500)` helyen egy +15 másodperces bónusszal. Szünet és háttérlap alatt
+a szimuláció áll; a mentés folytatása és az újrapróbálás szüneteltetve indul.
+A kézi mentés és a szobabelépési pillanatkép minden jelenlegi szobaállapotot
+visszaállít. Legfeljebb 15 másodpercnél piros HUD-pulzus és finom lámpapislákolás
+figyelmeztet; csökkentett mozgásnál egyik sem animálódik. Kulcsfelvételkor a
+zárt kapu feloldhatóságot jelez, továbbra is odasétáláskor nyílik.
+Az alábbi térkép, csapdák, animált átmenetek, környezeti emlékezet és feladványok
+tervek maradnak; állapotukkal a verziózott mentést megvalósításkor bővíteni kell.
 
 - **Közös óra:** Egy kötelező visszaszámláló a teljes több szobás küldetésre; pozitív kezdőideje validált pályaadat. A 90 s nem általános alapérték.
 - **Időbónusz:** Pályaadat szerinti pozitív időt ad; minden objektum egyszer vehető fel az aktuális küldetésállapotban. A +15 s csak példa.

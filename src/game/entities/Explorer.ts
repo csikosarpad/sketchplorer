@@ -2,14 +2,17 @@ import Phaser from 'phaser';
 
 import type { Point2D } from '@/types';
 import { movementVelocity } from './movement';
+import { applySpriteAppearance, createStarterSprite } from '@/game/StarterArt';
+import type { SpriteAppearance } from '@/types/spriteAppearance';
 
 export const EXPLORER_RADIUS = 9;
-const MARKER_RADIUS = 11;
+const BODY_SIZE = EXPLORER_RADIUS * 2;
 const SPEED = 140;
 const DESTINATION_TOLERANCE = 4;
 
 export class Explorer {
   public readonly body: Phaser.Physics.Arcade.Body;
+  private readonly sprite: Phaser.GameObjects.Sprite;
   private path: Point2D[] = [];
   private pathIndex = 0;
   private readonly keys: {
@@ -24,18 +27,19 @@ export class Explorer {
   };
 
   public constructor(scene: Phaser.Scene, x: number, y: number) {
-    const marker = scene.add.circle(x, y, MARKER_RADIUS, 0xd4b889, 1)
-      .setStrokeStyle(2, 0x05070b, 1)
-      .setDepth(2);
-    scene.physics.add.existing(marker);
+    // The collision body stays independent of the artwork's size and tint.
+    const collider = scene.add.zone(x, y, BODY_SIZE, BODY_SIZE);
+    scene.physics.add.existing(collider);
 
-    if (!(marker.body instanceof Phaser.Physics.Arcade.Body)) {
+    if (!(collider.body instanceof Phaser.Physics.Arcade.Body)) {
       throw new Error('Unable to create the explorer physics body');
     }
 
-    this.body = marker.body;
-    const offset = MARKER_RADIUS - EXPLORER_RADIUS;
+    this.body = collider.body;
+    const offset = BODY_SIZE / 2 - EXPLORER_RADIUS;
     this.body.setCircle(EXPLORER_RADIUS, offset, offset).setCollideWorldBounds(true, 0, 0, true);
+    this.sprite = createStarterSprite(scene, x, y, 'explorer', undefined, false)
+      .setLighting(false).setDepth(2);
 
     const keyboard = scene.input.keyboard;
     if (!keyboard) {
@@ -60,6 +64,11 @@ export class Explorer {
 
   public get y(): number {
     return this.body.center.y;
+  }
+
+  public setAppearance(appearance: SpriteAppearance | undefined, lit: boolean): void {
+    applySpriteAppearance(this.sprite, 'explorer', appearance, lit);
+    this.sprite.setPosition(this.x, this.y);
   }
 
   public setDestination(destination: Point2D): void {
@@ -121,6 +130,7 @@ export class Explorer {
       ? movementVelocity(destination.x - this.x, destination.y - this.y, speed)
       : movementVelocity(horizontal, vertical, SPEED);
     this.body.setVelocity(velocity.x, velocity.y);
+    this.sprite.setPosition(this.x, this.y);
     return manual;
   }
 }

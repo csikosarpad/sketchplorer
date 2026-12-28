@@ -1,6 +1,7 @@
 export interface Messages {
   readonly webglUnavailable: string;
   readonly gameConfigUnavailable: string;
+  readonly artUnavailable: string;
   readonly pause: string;
   readonly resume: string;
   readonly restart: string;
@@ -22,4 +23,18 @@ export interface Messages {
   readonly partialCompletionDetail: string;
   readonly fullCompletionDetail: string;
   readonly playAgain: string;
+  readonly missionTime: string;
+  readonly timeBonus: string;
+  readonly saveMission: string;
+  readonly missionSaved: string;
+  readonly saveFailed: string;
+  readonly continueMission: string;
+  readonly newMission: string;
+  readonly noSavedMission: string;
+  readonly saveInvalid: string;
+  readonly retryMission: string;
+  readonly retryFailed: string;
+  readonly missionTimeout: string;
+  readonly missionTimeoutDetail: string;
+  readonly gateReady: string;
 }

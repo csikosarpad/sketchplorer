@@ -127,12 +127,15 @@ errors, and an in-game language selector, are not yet handled.
 
 **First mission slice:** choose **Start mission** to load the validated
 [`public/levels/first-mission.json`](./public/levels/first-mission.json).
-The yellow circles are ordinary keys; approach one to collect it, then approach
-the orange door to consume its matching key and enter the next room. The opened
+The drawn keys are ordinary keys; approach one to collect it, then approach
+the gate to consume its matching key and enter the next room. The opened
 connection stays open in both directions, and collected keys do not respawn.
-The green squares are optional light switches: approach one to turn on lasting
-room lighting. Violet squares are required relics; gold squares are optional
-treasure. In the second room, collect the relic, then reach the cyan exit.
+The lever switches turn on lasting room lighting when approached.
+The scroll is a required relic; the potion is optional treasure, with a chest
+available as an alternative appearance. In the second room, collect the scroll,
+then use the exit gate. The second room's key unlocks that gate when approached,
+consuming the key once. Neither the scroll nor room lighting opens it; the
+mission ends only with the required scroll and an open exit gate.
 Escaping without all treasure yields partial exploration; collecting it all
 yields full exploration. The exit cannot finish the mission before the relic
 is collected. These are ordinary objects, not invisible-ink clues.
@@ -145,10 +148,73 @@ temporary mission and returns to the original maze; a later start begins fresh.
 The result screen freezes gameplay and supports **Play again**, starting a
 fresh mission, or returning to the test room. Result messages update with
 HU/EN/DE language changes without restarting the result.
-Countdown, saving/retry, hidden-clue lighting, and cinematic transitions are
-not implemented in this slice. The mission hides
-the test-room Restart button rather than introducing a conflicting retry rule.
+
+**Starter artwork:** the player and mission objects use the transparent
+[`starter-art.png`](./src/assets/sprites/starter-art.png) atlas, prepared from
+`plan/graphics/dungeon-tileset-02.jpg`, `light-switch.jpg`, and
+`explorer-starter.jpg`. The switch has separate off/on frames without its wall;
+the static explorer has no painted light beam. Gates use separate open/closed
+frames; interior and boundary walls use repeating stone artwork. The floor
+remains prototype graphics. These ordinary scrolls do not yet reveal the map.
+
+Each key, switch and item accepts an optional `appearance` in the mission JSON:
+
+```json
+"appearance": { "sprite": "chest", "tint": "#aaddff", "litTint": "#ffffff" }
+```
+
+Supported sprites are `key`, `scroll`, `potion`, `chest`, `light-switch`, and
+`explorer`, `gate`, and `wall`. `tint` multiplies the original colors; `litTint` overrides it when
+that room's lighting is on. Without either, the original artwork is used.
+Objects also respond to the flashlight's color/brightness and room lighting.
+The mission's optional `explorerAppearance` configures the player; it remains
+visible with the flashlight off. Changing artwork never changes collision
+radius, pickup distance, movement, item identity or completion rules. The
+current mission still has exactly one optional treasure.
+Room `wallAppearance` configures boundary/interior walls; an individual wall's
+`appearance` overrides it. Doors and the exit also accept `appearance`.
+Gate frames follow the actual unlocked state, independently of lighting.
+The exit has its own unique `id` and `locked` flag; a key's `doorId` can reference
+that room's exit as well as a room connection.
+
+Regenerate the atlas with `python scripts/prepare_starter_art.py` after installing
+`python -m pip install -r scripts/requirements.txt`. Run its focused checks with
+`python -m unittest discover -s scripts`. Retain the original JPGs. Atlas changes
+need a new frontend build; selecting frames/colors in the public mission JSON
+does not.
+Hidden-clue lighting, the overview map, traps, and cinematic transitions are
+not implemented in this slice. The mission hides the test-room Restart button.
 Missing or invalid mission data displays a localized error, not a fallback room.
+
+### Mission Time and Saves
+
+The validated mission has `startingTimeMs: 60000`. Its first room contains one
+blue potion time bonus at `(500, 500)`, worth `bonusMs: 15000`; each room declares
+its `timeBonuses` array, including empty arrays. Bonuses are collected once per
+mission state, including after backtracking. The clock runs with the flashlight
+off, freezes with the entire simulation on pause/hidden tabs, and becomes red
+and gently pulses at 15 seconds or less, with subtle flashlight flicker.
+Reduced-motion preferences disable both effects, not the countdown.
+
+**Save mission** works during gameplay and pause. **Continue saved mission**
+is available from the test-room controls after reloading. Timeout offers
+**Retry**, preferring the manual save over the in-memory checkpoint taken on
+each room entry (including the first). Both restore **paused**; use **Resume**
+to start the clock. New/replayed missions start fresh without deleting a save.
+
+One versioned save per mission is stored at `sketchplorer-mission:<mission-id>`
+in browser `localStorage`. Snapshots restore all currently implemented rooms:
+visited/lit rooms, keys and inventory, open gates, items, claimed bonus IDs,
+player position, remaining/elapsed time, flashlight enabled state, aim and
+flicker phase. Future map, memory, trap and puzzle state are not simulated by
+empty placeholder fields. Saves must match the complete validated level data;
+level edits make existing saves incompatible. Missing, malformed, incompatible
+or unwritable saves receive localized feedback; invalid loads are not silently
+treated as absent, and failed writes preserve the previous save.
+
+Picking up a matching key marks the still-closed gate with a subdued green
+frame and HUD hint. Actual opening, artwork change and key consumption still
+happen together on approach; the scroll cannot unlock the exit.
 
 See the prioritized implementation plan in
 [the development roadmap](./docs/development-roadmap.md).
@@ -171,8 +237,9 @@ Unit tests use jsdom's browser `localStorage`, not Node's file-backed storage;
 no `--localstorage-file` option is needed.
 The browser tests check WebGL rendering and its unavailable error, the persisted
 flashlight setting, and the fixed-aspect canvas at desktop and mobile viewport
-sizes. Movement tests read the rendered marker at native canvas resolution,
-independently of CSS scaling, and synchronize keyboard release with game frames.
+sizes. Movement tests read the rendered explorer at native canvas resolution,
+accounting for its asymmetric artwork independently of CSS scaling, and
+synchronize keyboard release with game frames.
 The GitHub Actions workflow runs the same gate; its first remote run is
 still pending. It runs on pushes, pull requests, or manual dispatch. After a
 successful push to `main`, it retains the verified `dist/` as the

@@ -21,19 +21,24 @@ vi.mock('phaser', () => ({
 
 function createExplorer() {
   const body = new mocks.Body();
-  const marker = {
-    body,
-    setStrokeStyle: vi.fn().mockReturnThis(),
+  const zone = vi.fn().mockReturnValue({ body });
+  const sprite = {
+    width: 128,
+    height: 176,
+    setLighting: vi.fn().mockReturnThis(),
     setDepth: vi.fn().mockReturnThis(),
+    setTexture: vi.fn().mockReturnThis(),
+    setScale: vi.fn().mockReturnThis(),
+    setTint: vi.fn().mockReturnThis(),
+    setPosition: vi.fn().mockReturnThis(),
   };
-  const circle = vi.fn().mockReturnValue(marker);
   const keys = new Map(
     ['UP', 'DOWN', 'LEFT', 'RIGHT', 'W', 'A', 'S', 'D']
       .map((name) => [name, { isDown: false }]),
   );
   const scene = new Phaser.Scene();
   Object.defineProperties(scene, {
-    add: { value: { circle } },
+    add: { value: { zone, sprite: vi.fn().mockReturnValue(sprite) } },
     physics: { value: { add: { existing: vi.fn() } } },
     input: { value: { keyboard: { addKey: (name: string) => {
       const key = keys.get(name);
@@ -41,19 +46,26 @@ function createExplorer() {
       return key;
     } } } },
   });
-  return { explorer: new Explorer(scene, 640, 360), body, circle, keys };
+  return { explorer: new Explorer(scene, 640, 360), body, zone, sprite, keys };
 }
 
 describe('Explorer', () => {
-  it('centers a 9 px hitbox inside the marker and moves at 140 px/s', () => {
-    const { explorer, body, circle, keys } = createExplorer();
-    expect(circle).toHaveBeenCalledWith(640, 360, 11, 0xd4b889, 1);
-    expect(body.setCircle).toHaveBeenCalledWith(9, 2, 2);
+  it('keeps a 9 px hitbox independent of artwork and moves at 140 px/s', () => {
+    const { explorer, body, zone, sprite, keys } = createExplorer();
+    expect(zone).toHaveBeenCalledWith(640, 360, 18, 18);
+    expect(body.setCircle).toHaveBeenCalledWith(9, 0, 0);
+    explorer.setAppearance({ sprite: 'chest', tint: '#5599ff' }, true);
+    expect(sprite.setTexture).toHaveBeenLastCalledWith('starter-art', 'chest');
+    expect(sprite.setTint).toHaveBeenLastCalledWith(0x5599ff);
+    expect(body.setCircle).toHaveBeenCalledTimes(1);
     const right = keys.get('D');
     if (!right) throw new Error('Missing movement key');
     right.isDown = true;
     explorer.update(16);
     expect(body.setVelocity).toHaveBeenLastCalledWith(140, 0);
+    body.center = { x: 700, y: 375 };
+    explorer.update(16);
+    expect(sprite.setPosition).toHaveBeenLastCalledWith(700, 375);
   });
 
   it('stops its direct movement at an obstacle and accepts a new destination', () => {

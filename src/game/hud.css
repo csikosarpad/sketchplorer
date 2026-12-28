@@ -5,12 +5,25 @@
 
   & .game-hud-controls {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     gap: 0.4rem;
     padding: 0.5rem;
     color: #fff;
     font-size: 0.875rem;
+  }
+
+  & .mission-clock:not(:empty) {
+    padding: 0.3rem;
+    background: #111a28;
+    font-variant-numeric: tabular-nums;
+
+    &.critical {
+      color: #ffb4b4;
+      background: #461720;
+      opacity: var(--clock-pulse, 1);
+    }
   }
 
   & .mission-objectives:not(:empty) {
@@ -22,6 +35,12 @@
     color: #fff;
     background: #111a28;
     font-size: 0.875rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & .mission-clock.critical:not(:empty) {
+      opacity: 1;
+    }
   }
 
   & button {

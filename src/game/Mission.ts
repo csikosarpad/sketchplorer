@@ -1,5 +1,6 @@
 import type { MissionDefinition, MissionResult, MissionRoom } from '@/types/mission';
 import type { Point2D } from '@/types';
+import type { MissionStateSnapshot } from '@/types/missionSnapshot';
 
 export class Mission {
   public readonly collectedKeys = new Set<string>();
@@ -8,22 +9,49 @@ export class Mission {
   public readonly visitedRooms = new Set<string>();
   public readonly litRooms = new Set<string>();
   public readonly collectedItems = new Set<string>();
+  public readonly collectedBonusIds = new Set<string>();
   public room: MissionRoom;
   private readonly objectiveIds: string[];
   private readonly treasureIds: string[];
   private outcome: MissionResult | null = null;
 
-  public constructor(private readonly definition: MissionDefinition) {
-    this.room = this.getRoom(definition.startRoomId);
+  public constructor(private readonly definition: MissionDefinition, state?: MissionStateSnapshot) {
+    this.room = this.getRoom(state?.roomId ?? definition.startRoomId);
     const items = definition.rooms.flatMap((room) => room.items);
     this.objectiveIds = items.filter((item) => item.kind === 'objective').map((item) => item.id);
     this.treasureIds = items.filter((item) => item.kind === 'treasure').map((item) => item.id);
-    this.visitedRooms.add(this.room.id);
+    if (!state) this.visitedRooms.add(this.room.id);
     for (const room of definition.rooms) {
+      if (room.exit && !room.exit.locked) this.openDoors.add(room.exit.id);
       for (const door of room.doors) {
         if (!door.locked) this.openDoors.add(door.id);
       }
     }
+    if (state) {
+      state.collectedKeys.forEach((id) => this.collectedKeys.add(id));
+      state.inventory.forEach((id) => this.inventory.add(id));
+      state.openDoors.forEach((id) => this.openDoors.add(id));
+      state.visitedRooms.forEach((id) => this.visitedRooms.add(id));
+      state.litRooms.forEach((id) => this.litRooms.add(id));
+      state.collectedItems.forEach((id) => this.collectedItems.add(id));
+      state.collectedBonusIds.forEach((id) => this.collectedBonusIds.add(id));
+    }
+  }
+
+  public snapshotState(): MissionStateSnapshot {
+    return {
+      roomId: this.room.id, collectedKeys: [...this.collectedKeys], inventory: [...this.inventory],
+      openDoors: [...this.openDoors], visitedRooms: [...this.visitedRooms], litRooms: [...this.litRooms],
+      collectedItems: [...this.collectedItems], collectedBonusIds: [...this.collectedBonusIds],
+    };
+  }
+
+  public collectBonus(id: string): number {
+    const bonus = this.room.timeBonuses.find((candidate) => candidate.id === id);
+    if (!bonus) throw new Error(`Unknown time bonus: ${id}`);
+    if (this.outcome || this.collectedBonusIds.has(id)) return 0;
+    this.collectedBonusIds.add(id);
+    return bonus.bonusMs;
   }
 
   public get roomNumber(): number {
@@ -71,9 +99,26 @@ export class Mission {
   }
 
   public completeAtExit(): MissionResult | null {
-    if (!this.room.exit || this.objectivesCollected !== this.objectiveCount) return null;
+    if (!this.room.exit || !this.openDoors.has(this.room.exit.id)
+      || this.objectivesCollected !== this.objectiveCount) return null;
     this.outcome ??= this.treasuresCollected === this.treasureCount ? 'full' : 'partial';
     return this.outcome;
+  }
+
+  public canEnterExit(): boolean {
+    const exit = this.room.exit;
+    return !!exit && !this.outcome
+      && (this.openDoors.has(exit.id) || this.findDoorKey(exit.id) !== undefined);
+  }
+
+  public openExit(): boolean {
+    const exit = this.room.exit;
+    if (!exit || this.outcome || this.openDoors.has(exit.id)) return false;
+    const key = this.findDoorKey(exit.id);
+    if (!key) return false;
+    this.inventory.delete(key.id);
+    this.openDoors.add(exit.id);
+    return true;
   }
 
   public collectKey(id: string): boolean {
