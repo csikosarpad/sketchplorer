@@ -55,9 +55,13 @@
   natív felbontásán mérik, az aszimmetrikus rajzot figyelembe véve,
   CSS-skálázástól függetlenül, a billentyűfelengedés
   után pedig megvárják a játék képkockáinak feldolgozását.
+  A WebGL smoke teszt megvárja a jelenet HUD-ját, majd rendereléshez igazított
+  animációs képkockában, natív vászonpixelekből mér, nem aszinkron PNG-mentésekből.
+  Továbbra is tíznél több mintavételezett színt és futásidejű hibák nélküli
+  működést követel meg.
   A GitHub Actions ugyanezt a minőségi kaput
-  futtatja push, pull request vagy kézi indítás esetén; az első távoli futtatás
-  még hátravan. Sikeres `main` push után az ellenőrzött `dist/` hét napig
+  futtatja push, pull request vagy kézi indítás esetén.
+  Sikeres `main` push után az ellenőrzött `dist/` hét napig
   letölthető `verified-frontend` artifactként. Automatikus élesítés nincs.
 
 ## Telepítés alkönyvtárba

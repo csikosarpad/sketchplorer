@@ -1203,6 +1203,7 @@ test('renders the exploration scene with WebGL without runtime errors', async ({
   const canvas = page.locator('canvas');
   await expect(canvas).toHaveCount(1);
   await expect(canvas).toBeVisible();
+  await expect(page.locator('.game-hud')).toHaveCount(1);
 
   const webglVersion = await canvas.evaluate((element) => {
     if (!(element instanceof HTMLCanvasElement)) {
@@ -1217,42 +1218,32 @@ test('renders the exploration scene with WebGL without runtime errors', async ({
   expect(webglVersion).toMatch(/^WebGL/);
 
   await expect
-    .poll(async () => {
-      const screenshot = await canvas.screenshot();
-
-      return page.evaluate(async (base64Image) => {
-        const image = await createImageBitmap(
-          await (await fetch(`data:image/png;base64,${base64Image}`)).blob(),
-        );
-        const pixels = new OffscreenCanvas(image.width, image.height);
-        const context = pixels.getContext('2d', { willReadFrequently: true });
-
-        if (!context) {
-          throw new Error('Unable to inspect the canvas screenshot');
+    .poll(() => page.evaluate(() => new Promise<number>((resolve, reject) => {
+      requestAnimationFrame(() => {
+        const source = document.querySelector('canvas');
+        if (!source) {
+          reject(new Error('Unable to locate the game canvas'));
+          return;
         }
-
-        context.drawImage(image, 0, 0);
-        const { data } = context.getImageData(
-          0,
-          0,
-          image.width,
-          image.height,
-        );
+        const pixels = new OffscreenCanvas(source.width, source.height);
+        const context = pixels.getContext('2d', { willReadFrequently: true });
+        if (!context) {
+          reject(new Error('Unable to inspect the game canvas'));
+          return;
+        }
+        context.drawImage(source, 0, 0);
+        const { data } = context.getImageData(0, 0, source.width, source.height);
         const colors = new Set<number>();
-        const sampleStep = Math.max(1, Math.floor(image.width / 100));
-
-        for (let y = 0; y < image.height; y += sampleStep) {
-          for (let x = 0; x < image.width; x += sampleStep) {
-            const pixel = (y * image.width + x) * 4;
-            colors.add(
-              (data[pixel] << 16) | (data[pixel + 1] << 8) | data[pixel + 2],
-            );
+        const sampleStep = Math.max(1, Math.floor(source.width / 100));
+        for (let y = 0; y < source.height; y += sampleStep) {
+          for (let x = 0; x < source.width; x += sampleStep) {
+            const pixel = (y * source.width + x) * 4;
+            colors.add((data[pixel] << 16) | (data[pixel + 1] << 8) | data[pixel + 2]);
           }
         }
-
-        return colors.size;
-      }, screenshot.toString('base64'));
-    })
+        resolve(colors.size);
+      });
+    })))
     .toBeGreaterThan(10);
 
   expect(runtimeErrors).toEqual([]);

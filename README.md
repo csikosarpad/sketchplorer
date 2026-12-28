@@ -266,8 +266,11 @@ flashlight setting, and the fixed-aspect canvas at desktop and mobile viewport
 sizes. Movement tests read the rendered explorer at native canvas resolution,
 accounting for its asymmetric artwork independently of CSS scaling, and
 synchronize keyboard release with game frames.
-The GitHub Actions workflow runs the same gate; its first remote run is
-still pending. It runs on pushes, pull requests, or manual dispatch. After a
+The WebGL smoke test waits for the scene HUD, then samples native canvas pixels
+in a render-aligned animation frame rather than polling asynchronous PNG
+screenshots. It still requires more than ten sampled colors and no runtime errors.
+The GitHub Actions workflow runs the same gate
+on pushes, pull requests, or manual dispatch. After a
 successful push to `main`, it retains the verified `dist/` as the
 `verified-frontend` artifact for seven days. It does not deploy automatically.
 
