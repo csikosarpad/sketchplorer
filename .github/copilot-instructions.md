@@ -13,9 +13,11 @@
 ## Core Gameplay & Lighting
 - **Concept:** Top-down 2D exploration and escape-room puzzle game where hand-drawn characters and custom maps come to life in darkness.
 - **Lighting & Fog of War:**
-  - Levels start in darkness. Only the player's flashlight/torch cone and discovered light checkpoints illuminate the scene (`setLighting(true)` and unified Phaser 4 masks/filters).
-  - **Invisible Ink & Clues:** Secret symbols, traps, and map fragments must remain hidden until intersected by the player's active light cone.
-  - **Dynamic Minimap:** Reveal explored areas on the player's map progressively as the light cone sweeps over the level.
+  - Previously illuminated ordinary environment remains dimly visible; unseen areas stay black. This memory does not reveal hidden clues or count as map discovery. Walls, closed doors, and all solid collision obstacles occlude both rendered and logical light.
+  - **Invisible Ink & Clues:** Both active handheld lights (flashlight cone and radial torch) reveal and enable clues; aura and room lighting do not. The 2-second afterglow is visual only, never interactive.
+  - **Map:** One overview map (`Tab`), no minimap. Entering discovers rooms; scrolls can reveal assigned unknown layouts/secret connections, marked known but unvisited. `M` controls mute.
+  - **Mission Time & Saving:** Standard gameplay has one mission countdown, running even with light off; positive starting time and single-use bonuses are level data. Pause, hidden tabs, map, and transitions freeze simulation. Retry restores the full manual save or, if absent, the current room-entry full mission snapshot. One persistent local manual save per mission is available in gameplay/pause/map, not results/transitions; validate saves and surface errors without destroying a prior valid save.
+  - **Puzzles & Transitions:** Perspective runes need a viewpoint zone, direction tolerance, and simultaneous illumination. Separate respawn/fatal traps; shadow gates react only to handheld light, and closing onto the player is fatal. Victory cinematics are mission-ending, not ordinary room transitions. The intro is automatic only on first launch, skippable and menu-replayable; support reduced motion. See the [gameplay decisions](../docs/gameplay-rules.md) for approved rules and the [puzzle design](../plan/docs/gameplay-and-transitions.md) for open details.
 - **Hand-Drawn Asset Pipeline (Sketch Studio):**
   - Support both built-in starter characters/levels and user-created drawings (via browser canvas or uploaded paper photos).
   - Process uploaded sketches client-side (background removal / dematting, bounding-box trimming, optional paper-cutout outline, and torch anchor point) into clean transparent PNG textures before passing them into Phaser's texture manager.
