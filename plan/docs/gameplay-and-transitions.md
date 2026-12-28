@@ -17,7 +17,10 @@ elkészült. Az első küldetés kezdőideje 60 mp, első szobájában `(500, 50
 helyen egy +15 mp-es bónusszal. Mentésfolytatás és újrapróbálás szüneteltetve
 indul. A kézi mentés tartós, a szobabelépési pont futás közben memóriában él.
 Kulcsfelvételkor a még zárt kapu feloldhatóságot jelez; a valódi nyitás továbbra
-is odasétáláskor történik. Térkép, csapdák, környezeti emlékezet,
+is odasétáláskor történik. A 4/A áttekintő térkép a meglátogatott alaprajzokat,
+kapu- és világításállapotot mutatja, ismeretlen szomszédot `?` jelöl,
+szüneteltet és menthető; `Tab`/HUD-gomb nyitja, `Esc` bezárja.
+Tekercses térképfelfedés, csapdák, környezeti emlékezet,
 fényfeladványok és filmszerű mechanikák még nem készültek el; a mentés nem
 tartalmaz ezekhez működést sugalló üres helyettesítő állapotokat.
 A jóváhagyott szabályokat a [játékmeneti döntések](../../docs/gameplay-rules.hu.md),

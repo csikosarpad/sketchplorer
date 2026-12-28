@@ -1,5 +1,5 @@
 import type { MissionDefinition } from '@/types/mission';
-import { validateMissionSnapshot, type MissionSnapshot } from '@/types/missionSnapshot';
+import { migrateMissionSnapshot, validateMissionSnapshot, type MissionSnapshot } from '@/types/missionSnapshot';
 
 export class MissionSaveStore {
   public constructor(private readonly storage?: Pick<Storage, 'getItem' | 'setItem'>) {}
@@ -8,7 +8,7 @@ export class MissionSaveStore {
     const raw = (this.storage ?? localStorage).getItem(`sketchplorer-mission:${definition.id}`);
     if (raw === null) return null;
     const value: unknown = JSON.parse(raw);
-    return validateMissionSnapshot(value, definition);
+    return migrateMissionSnapshot(value, definition);
   }
 
   public save(snapshot: MissionSnapshot, definition: MissionDefinition): void {

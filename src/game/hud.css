@@ -34,6 +34,12 @@
     background: #020309b3;
   }
 
+  & .hud-map svg {
+    display: block;
+    width: 1.35em;
+    height: 1.35em;
+  }
+
   & .hud-room {
     padding: 0.3rem 0.5rem;
     white-space: nowrap;

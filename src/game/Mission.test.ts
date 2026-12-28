@@ -10,6 +10,16 @@ const loadDefinition = () => missionSchema.parse(
 );
 
 describe('first mission', () => {
+  it('rejects missing, duplicate and non-integer map positions', () => {
+    const definition = loadDefinition();
+    const rooms = definition.rooms.map(({ mapPosition: _mapPosition, ...room }) => room);
+    expect(missionSchema.safeParse({ ...definition, rooms }).success).toBe(false);
+    definition.rooms[1].mapPosition = { ...definition.rooms[0].mapPosition };
+    expect(missionSchema.safeParse(definition).success).toBe(false);
+    definition.rooms[1].mapPosition = { x: 1.5, y: 0 };
+    expect(missionSchema.safeParse(definition).success).toBe(false);
+  });
+
   it('keeps a locked door closed until its key has been collected', () => {
     const mission = new Mission(loadDefinition());
     expect(mission.canEnterDoor('passage')).toBe(false);

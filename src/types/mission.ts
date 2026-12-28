@@ -15,6 +15,10 @@ export const missionSchema = z.strictObject({
   explorerAppearance: spriteAppearanceSchema.optional(),
   rooms: z.array(z.strictObject({
     id: idSchema,
+    mapPosition: z.strictObject({
+      x: z.number().int().min(-100).max(100),
+      y: z.number().int().min(-100).max(100),
+    }),
     spawn: pointSchema,
     wallAppearance: spriteAppearanceSchema.optional(),
     timeBonuses: z.array(z.strictObject({
@@ -50,6 +54,8 @@ export const missionSchema = z.strictObject({
   const roomIds = new Set(mission.rooms.map((room) => room.id));
   if (roomIds.size !== mission.rooms.length) issue('Room IDs must be unique');
   if (!roomIds.has(mission.startRoomId)) issue('Start room does not exist');
+  if (new Set(mission.rooms.map((room) => `${room.mapPosition.x},${room.mapPosition.y}`)).size
+    !== mission.rooms.length) issue('Room map positions must be unique');
   const keyIds = new Set<string>();
   const objectIds = new Set<string>();
   let objectives = 0;
@@ -101,3 +107,4 @@ export type MissionDefinition = z.infer<typeof missionSchema>;
 export type MissionRoom = MissionDefinition['rooms'][number];
 export type MissionResult = 'partial' | 'full';
 export type MissionOutcome = MissionResult | 'timeout';
+export type MissionGateState = 'locked' | 'unlockable' | 'open';

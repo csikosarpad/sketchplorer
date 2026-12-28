@@ -85,7 +85,9 @@ the simulation; Continue and Retry restore paused. Manual saves and room-entry
 checkpoints restore all currently implemented multi-room state. At ≤15 seconds,
 the HUD pulses red and the flashlight flickers subtly (disabled for reduced motion).
 Key pickup marks a closed gate as unlockable; approach still opens it.
-The map, traps, animated transitions, environment memory and puzzles below remain
+The overview shows visited floorplans, gates and lighting; it pauses simulation,
+supports saving and preserves previous pause when closed.
+Scroll-based discovery, traps, animated transitions, environment memory and puzzles below remain
 planned; their future state must extend the versioned snapshot when implemented.
 
 - **Shared Clock:** One mandatory countdown for the entire multi-room mission; its positive starting time is validated level data. 90 seconds is not a universal default.

@@ -18,7 +18,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     await expect(page.locator('.hud-treasure')).toHaveText('0/1');
     await expect(page.getByRole('img', { name: 'Flashlight: Off', exact: true })).toBeVisible();
     await expect(page.locator('.hud-instructions')).toBeVisible();
-    await expect(page.getByRole('button', { name: /map|torch/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Map (Tab)', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /torch/i })).toHaveCount(0);
     const canvas = page.locator('canvas');
     const bounds = await canvas.boundingBox();
     if (!bounds) throw new Error('Unable to locate game canvas');

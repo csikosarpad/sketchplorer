@@ -6,6 +6,7 @@ import { missionSchema } from '../src/types/mission';
 import { missionSnapshotSchema } from '../src/types/missionSnapshot';
 import { Mission } from '../src/game/Mission';
 import testRoomData from '../public/levels/test-room.json' with { type: 'json' };
+import missionData from '../public/levels/first-mission.json' with { type: 'json' };
 
 function collectRuntimeErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -544,6 +545,142 @@ test('collects optional treasure for a full result and starts a fresh replay', a
   await clickRoomPoint(page, 800, 360);
   await expect(status).toContainText('Keys: 1');
   expect(errors).toEqual([]);
+});
+
+test('mission map pauses simulation, preserves manual pause and supports keyboard focus', async ({ page }) => {
+  const errors = collectRuntimeErrors(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start mission', exact: true }).click();
+  await expect(page.locator('.hud-room')).toHaveText('Room 1/2');
+  const canvas = page.locator('canvas');
+  await canvas.focus();
+  await page.keyboard.press('Tab');
+  const map = page.getByRole('dialog', { name: 'Mission map', exact: true });
+  await expect(map).toBeVisible();
+  await expect(map.locator('[data-map-room="entry"]')).toHaveCount(1);
+  await expect(map.locator('[data-map-room="hall"]')).toHaveCount(0);
+  await expect(map.locator('[data-unknown-for="passage"]')).toHaveText('?');
+  const time = await page.getByRole('timer').textContent();
+  const position = await explorerPosition(page);
+  await map.locator('svg').click();
+  await page.keyboard.press('d');
+  await page.waitForTimeout(1200);
+  expect(await page.getByRole('timer').textContent()).toBe(time);
+  expect(await explorerPosition(page)).toEqual(position);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(await page.getByRole('timer').textContent()).toBe(time);
+  await page.keyboard.press('Tab');
+  await expect(map.getByRole('button', { name: 'Close map (Esc)', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(map.getByRole('button', { name: 'Save mission', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(map).toBeHidden();
+  await expect(canvas).toBeFocused();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  const pausedTime = await page.getByRole('timer').textContent();
+  await page.getByRole('button', { name: 'Map (Tab)', exact: true }).click();
+  await map.getByRole('button', { name: 'Close map (Esc)', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
+  await page.waitForTimeout(1100);
+  expect(await page.getByRole('timer').textContent()).toBe(pausedTime);
+  expect(errors).toEqual([]);
+});
+
+test('mission map tracks gate and lighting state across traversal, continue and backtracking', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = collectRuntimeErrors(page);
+  await useLongMission(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start mission', exact: true }).click();
+  await expect(page.locator('.hud-room')).toHaveText('Room 1/2');
+  await clickRoomPoint(page, 640, 250);
+  await expect(page.locator('.mission-objectives')).toContainText('Light: On', { timeout: 25000 });
+  await clickRoomPoint(page, 800, 360);
+  await expect(page.locator('.hud-key')).toHaveText('x1', { timeout: 25000 });
+  await page.getByRole('button', { name: 'Map (Tab)', exact: true }).click();
+  const map = page.getByRole('dialog', { name: 'Mission map', exact: true });
+  await expect(map.locator('[data-gate-id="passage"]')).toHaveAttribute('data-state', 'unlockable');
+  await expect(map.locator('[data-map-room="entry"]')).toHaveClass(/lit/);
+  await map.getByRole('button', { name: 'Close map (Esc)', exact: true }).click();
+  await clickRoomPoint(page, 1109, 360);
+  await expect(page.locator('.hud-room')).toHaveText('Room 2/2', { timeout: 30000 });
+  await page.getByRole('button', { name: 'Map (Tab)', exact: true }).click();
+  await expect(map.locator('[data-gate-id="passage"][data-state="open"]')).toHaveCount(2);
+  await expect(map.locator('[data-map-room="hall"]')).toHaveClass(/current/);
+  await map.getByRole('button', { name: 'Save mission', exact: true }).click();
+  await expect(map.getByRole('status')).toContainText('Mission saved.');
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue saved mission', exact: true }).click();
+  await expect(page.locator('.hud-room')).toHaveText('Room 2/2');
+  await page.getByRole('button', { name: 'Map (Tab)', exact: true }).click();
+  await expect(map.locator('[data-map-room]')).toHaveCount(2);
+  await expect(map.locator('[data-gate-id="passage"][data-state="open"]')).toHaveCount(2);
+  await expect(map.locator('[data-map-room="entry"]')).toHaveClass(/lit/);
+  await map.getByRole('button', { name: 'Close map (Esc)', exact: true }).click();
+  await page.getByRole('button', { name: 'Resume', exact: true }).click();
+  await clickRoomPoint(page, 171, 360);
+  await expect(page.locator('.hud-room')).toHaveText('Room 1/2', { timeout: 25000 });
+  await page.getByRole('button', { name: 'Map (Tab)', exact: true }).click();
+  await expect(map.locator('[data-map-room="entry"]')).toHaveClass(/current/);
+  await expect(map.locator('[data-map-room]')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test.describe('touch mission map', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('migrates a legacy save, localizes and reports map save failures without replacing it', async ({ page }) => {
+    const definition = missionSchema.parse(missionData);
+    const mission = new Mission(definition);
+    mission.activateSwitch('entry-light');
+    mission.collectKey('entry-key');
+    mission.enterDoor('passage');
+    const legacyDefinition = {
+      ...definition,
+      rooms: definition.rooms.map(({ mapPosition: _mapPosition, ...room }) => room),
+    };
+    const saved = {
+      version: 1, missionId: definition.id, definitionSignature: JSON.stringify(legacyDefinition),
+      ...mission.snapshotState(), position: { x: 220, y: 360 },
+      clock: { remainingMs: 50000, elapsedMs: 10000 },
+      light: { type: 'flashlight', enabled: true, aim: { x: 640, y: 360 }, elapsedSeconds: 10 },
+    };
+    const raw = JSON.stringify(saved);
+    const key = 'sketchplorer-mission:first-mission';
+    await page.addInitScript(({ key, raw }) => localStorage.setItem(key, raw), { key, raw });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Continue saved mission', exact: true }).tap();
+    await expect(page.locator('.hud-room')).toHaveText('Room 2/2');
+    await page.getByRole('button', { name: 'Map (Tab)', exact: true }).tap();
+    const map = page.getByRole('dialog');
+    await expect(map).toBeInViewport();
+    await expect(map.locator('[data-map-room]')).toHaveCount(2);
+    await expect(map.locator('[data-map-room="entry"]')).toHaveClass(/lit/);
+    expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(raw);
+    await page.evaluate(() => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+        if (key.startsWith('sketchplorer-mission:')) throw new DOMException('Storage full', 'QuotaExceededError');
+        original.call(this, key, value);
+      };
+    });
+    await map.getByRole('button', { name: 'Save mission', exact: true }).tap();
+    await expect(map.getByRole('status')).toContainText('Your previous save has not been replaced.');
+    expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(raw);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'languages', { configurable: true, value: ['de-DE'] });
+      window.dispatchEvent(new Event('languagechange'));
+    });
+    await expect(map.getByRole('heading')).toHaveText('Missionskarte');
+    await expect(map).toHaveAttribute('lang', 'de');
+    await expect(map.getByRole('button', { name: 'Karte schließen (Esc)', exact: true })).toBeInViewport();
+    await map.getByRole('button', { name: 'Karte schließen (Esc)', exact: true }).tap();
+  });
 });
 
 test.describe('mission clock and saving', () => {

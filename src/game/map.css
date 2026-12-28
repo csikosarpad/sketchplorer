@@ -1,0 +1,109 @@
+.game-map {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: clamp(0.65rem, 2vw, 1.5rem);
+  overflow: auto;
+  background: #080e17fa;
+  color: #e5e3d9;
+  font-size: clamp(0.8rem, 1.5vw, 1rem);
+
+  &[hidden] {
+    display: none;
+  }
+
+  & header,
+  & .game-map-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  & h2,
+  & p,
+  & ul {
+    margin: 0;
+  }
+
+  & button {
+    min-height: 2.75rem;
+    padding: 0.4rem 0.65rem;
+    border: 1px solid #a9aaa0;
+    border-radius: 2px 5px 3px 4px;
+    background: #172431;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 3px;
+    }
+  }
+
+  & .game-map-plan {
+    flex: 1;
+    width: 100%;
+    min-height: 12rem;
+    border: 1px solid #71858f;
+    border-radius: 3px 7px 4px 6px;
+  }
+
+  & .map-floor {
+    fill: #15212e;
+    stroke: #8b9aa3;
+    stroke-width: 7;
+  }
+
+  & .map-room.lit .map-floor {
+    fill: #34332b;
+  }
+
+  & .map-room.current .map-floor {
+    stroke: #9de2e8;
+    stroke-width: 12;
+  }
+
+  & .map-wall {
+    fill: #8497a1;
+  }
+
+  & .map-connection {
+    stroke: #87a5a9;
+    stroke-width: 8;
+    stroke-dasharray: 16 10;
+  }
+
+  & .map-label,
+  & .map-unknown,
+  & .map-gate-symbol {
+    fill: #e5e3d9;
+    font-size: 56px;
+  }
+
+  & .map-unknown {
+    font-size: 72px;
+  }
+
+  & .map-gate {
+    fill: #be7e77;
+    stroke: #be7e77;
+    stroke-width: 12;
+
+    &.unlockable {
+      fill: #d8bf70;
+      stroke: #d8bf70;
+    }
+
+    &.open {
+      fill: none;
+      stroke: #7ccfa8;
+      stroke-dasharray: 12 8;
+    }
+  }
+}

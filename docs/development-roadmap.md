@@ -8,7 +8,7 @@
 - Basic Zustand persistence.
 - Pause, resume, and room restart controls in three languages.
 - Sketch-style imperative SVG HUD: top-left room/inventory/light/time, top-right
-  Save/Pause, bottom movement hints; read-only flashlight, no premature map/torch controls.
+  Map/Save/Pause, bottom movement hints; read-only flashlight, no torch control.
 - Working strict TypeScript, Vitest, Vite build, and Playwright smoke test.
 - A keyboard-, mouse-, and touch-controlled player, room-boundary and interior
   obstacle collisions, and a basic pause HUD; puzzles and audio are not
@@ -29,7 +29,9 @@
   Continue/Retry restore paused; reduced motion disables critical visual pulses.
 - The test room is a maze of thin partition walls; the player has a 9 px
   collision radius and 140 px/s movement speed, with a 240 px flashlight range.
-- Not implemented: overview map, traps, animated transitions, environment
+- 4/A overview map with visited floorplans, unknown-neighbor hints, gate/lighting
+  state, saving and simulation pause.
+- Not implemented: scroll-based map discovery, traps, animated transitions, environment
   memory, occlusion, torch, and puzzles.
 
 ## Planned Gameplay
@@ -142,7 +144,7 @@ mission.
 - [x] Add the shared mission countdown, single-use time bonuses, and timeout.
 - [ ] Freeze the entire simulation in pause menu, hidden tab, map, and
   transitions.
-  Pause and hidden tabs are implemented; the map and animated transitions are not.
+  Pause, hidden tabs and map viewing are implemented; animated transitions are not.
 - [x] Add versioned, validated full mission snapshots, room-entry checkpoints, and one persistent
   manual save per mission with menu resume.
 - [x] Allow saving in gameplay/pause, not results; show errors
@@ -193,11 +195,13 @@ enters gameplay through silent defaults or an uncaught crash.
 
 **Goal:** Keep exploration, room lighting, and map state consistent.
 
-- [ ] Add a shared level-wide state model for rooms, doors, discovery, and
+- [x] Add a shared level-wide state model for rooms, doors, discovery, and
   switched lighting.
-- [ ] Display the full map according to approved discovery rules.
-- [ ] Mark passages leading toward unknown adjacent rooms.
-- [ ] Test undiscovered and discovered rooms and changes to known door states.
+- [x] 4/A: SVG overview of visited floorplans, current room, gates and lighting.
+  Open with Tab/mobile button, close with Esc; support saving, focus management
+  and preserving previous pause. Scroll discovery remains separate below.
+- [x] Mark passages leading toward unknown adjacent rooms.
+- [x] Test undiscovered and discovered rooms and changes to known door states.
 - [ ] Share occlusion between rendering and logic: walls, closed doors, and
   every solid collision obstacle.
 - [ ] Add dim environment memory, separate from hidden clues and map
@@ -208,7 +212,9 @@ enters gameplay through silent defaults or an uncaught crash.
   is visual only. Test pausing, occlusion, and light switching.
 - [ ] Show scroll-assigned unknown layouts/secret connections, marking known
   but unvisited rooms separately.
-- [ ] Display rooms as discovered on the map when entered.
+- [x] Display rooms as discovered on the map when entered.
+- [x] Unique JSON map positions and explicit, fully validated migration of
+  pre-map version-1 saves, accepting only the absence of newly added metadata.
 
 **Done when:** map and room states remain consistent during exploration and
 return visits, occlusion is shared, and neither afterglow nor room lighting
@@ -357,6 +363,6 @@ viewpoint tolerances are level-design data, not implicit universal constants.
 
 **Sprint C / Milestone 3** is complete for current mechanics: validated JSON
 levels, shared abortable loading, BootScene, and explicit errors.
-The next main step is **Milestone 4**, lighting and maps; neutral animated room
+The 4/A overview is implemented; the next main step is **4/B shared light occlusion**. Neutral animated room
 transitions remain open in Milestone 2. Torch, hidden clues, puzzles, and
 cinematics are not implemented yet.

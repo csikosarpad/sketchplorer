@@ -136,8 +136,8 @@ The shared [`geometry schemas`](./src/types/roomGeometry.ts) and
 [`mission schema`](./src/types/mission.ts) are available to a future editor.
 The virtual viewport and rendering styles remain code-owned. Deploy the whole
 `levels/` directory alongside `index.html`, `assets/`, and `game-config.json`.
-Reload after editing a deployed level file. Mission content and normalized
-definition signatures are unchanged, so this refactor does not invalidate saves.
+Reload after editing a deployed level file. Mission gameplay content is unchanged;
+the Milestone 4/A section below describes migration for the new map metadata.
 
 **First mission slice:** choose **Start mission** to load the validated
 [`public/levels/first-mission.json`](./public/levels/first-mission.json).
@@ -211,7 +211,7 @@ indicator and mission clock alongside them, and Save/Pause controls at the top
 right. Movement hints and feedback sit at the bottom. Thin, subdued frames
 replace opaque status panels; mobile layouts wrap without intercepting movement.
 Full visited-room/open-door/lighting summaries remain available to screen readers.
-There is no torch switch, fuel gauge, map button or unimplemented shortcut.
+There is no torch switch, fuel gauge or unimplemented shortcut.
 The detailed mission instructions are under **Mission help**.
 
 The validated mission has `startingTimeMs: 60000`. Its first room contains one
@@ -222,7 +222,7 @@ off, freezes with the entire simulation on pause/hidden tabs, and becomes red
 and gently pulses at 15 seconds or less, with subtle flashlight flicker.
 Reduced-motion preferences disable both effects, not the countdown.
 
-**Save mission** works during gameplay and pause. **Continue saved mission**
+**Save mission** works during gameplay, pause and map viewing. **Continue saved mission**
 is available from the test-room controls after reloading. Timeout offers
 **Retry**, preferring the manual save over the in-memory checkpoint taken on
 each room entry (including the first). Both restore **paused**; use **Resume**
@@ -232,15 +232,47 @@ One versioned save per mission is stored at `sketchplorer-mission:<mission-id>`
 in browser `localStorage`. Snapshots restore all currently implemented rooms:
 visited/lit rooms, keys and inventory, open gates, items, claimed bonus IDs,
 player position, remaining/elapsed time, flashlight enabled state, aim and
-flicker phase. Future map, memory, trap and puzzle state are not simulated by
+flicker phase. The current map derives its state from these same visited rooms,
+gates and lighting; map visibility is temporary UI state, not saved.
+Future memory, scroll discovery, trap and puzzle state are not simulated by
 empty placeholder fields. Saves must match the complete validated level data;
-level edits make existing saves incompatible. Missing, malformed, incompatible
+gameplay edits make existing saves incompatible. Missing, malformed, incompatible
 or unwritable saves receive localized feedback; invalid loads are not silently
 treated as absent, and failed writes preserve the previous save.
 
 Picking up a matching key marks the still-closed gate with a subdued green
 frame and HUD hint. Actual opening, artwork change and key consumption still
 happen together on approach; the scroll cannot unlock the exit.
+
+### Mission map — Milestone 4/A
+
+Open **Map (Tab)** with the mission HUD button or press `Tab` while the canvas
+has keyboard focus. The read-only SVG overview draws visited rooms' floorplans,
+walls, gates and exit, highlights the current room, and retains room lighting.
+`?` marks passages to unknown neighbors without revealing their floorplans or
+objects. `X`, `+` and `/` distinguish locked, unlockable and open gates; picking
+up a key does not prematurely mark a gate open.
+
+Map viewing freezes movement, time and flashlight simulation. **Close map (Esc)**
+or `Esc` closes it; `Tab`/`Shift+Tab` cycle through the map's Save/Close controls.
+Closing restores the previous focus and does not clear manual or hidden-tab
+pause. Saving on the map has its own localized success/error feedback.
+Continue/Retry still restore paused, with the overview reflecting restored state.
+
+Every mission room requires a unique integer `mapPosition` (`x`/`y`, -100 to 100)
+in [`first-mission.json`](./public/levels/first-mission.json); entry is `(0, 0)`
+and hall `(1, 0)`. These grid coordinates affect only overview placement.
+The approved 60-second duration, +15-second bonus and gameplay geometry are unchanged.
+Update deployed level JSON with these fields; missing/invalid positions fail
+validation rather than falling back to an inferred layout.
+
+Pre-map version-1 saves migrate explicitly only when their definition signature
+exactly matches the current definition with `mapPosition` removed. Full snapshot
+validation still runs. Migration is in memory; only an explicit save writes the
+updated signature, preserving the old save if writing fails. Current snapshots
+remain version 1 because this slice adds no persistent state fields.
+Scroll-revealed unknown layouts, occlusion, environment memory and torch remain
+later Milestone 4 work.
 
 See the prioritized implementation plan in
 [the development roadmap](./docs/development-roadmap.md).

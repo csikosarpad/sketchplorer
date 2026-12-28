@@ -97,8 +97,8 @@ ellenőrzi. A közös [geometriai](../src/types/roomGeometry.ts) és
 [küldetéssémákat](../src/types/mission.ts) később a szerkesztő is használhatja.
 A virtuális nézet és a rajzolási stílus továbbra is kódban marad.
 A telepített JSON módosítása után töltsd újra az oldalt.
-A küldetés tartalma és normalizált pályaazonossága nem változott, ezért ez az
-átalakítás nem teszi inkompatibilissé a meglévő mentéseket.
+A küldetés játékadatai változatlanok; az új térképi metadata mentésmigrációját
+az alábbi 4/A szakasz írja le.
 
 ### Első több szobás szelet
 
@@ -126,7 +126,7 @@ Mindkét mozgásmód működik. A **Vissza a tesztszobába** eldobja ezt az idei
 küldetést; a következő indítás friss állapotú. Az eredményképernyő alatt a játék
 megáll; az **Újrajátszás** új küldetést kezd, vagy visszatérhetsz a tesztszobába.
 Az eredmény szövege HU/EN/DE nyelvváltásra újraindítás nélkül frissül.
-Rejtett nyomok, térkép, csapdák és filmszerű átmenetek még nincsenek.
+Rejtett nyomok, csapdák és filmszerű átmenetek még nincsenek.
 A tesztszobai Újrakezdés gomb a küldetésben rejtett.
 Hibás/hiányzó pálya lokalizált hibát jelez.
 
@@ -139,7 +139,7 @@ csak jelző lámpaikon és küldetésóra; jobb felül mentés és szünet.
 Alul rövid mozgási súgó és állapotjelzés látható. A nagy, fedő panelek helyett
 vékony, visszafogott keretek vannak; mobilon tördelődnek, nem fogják el a mozgást.
 A bejárt szobák, nyitott ajtók és szobavilágítás teljes összegzése képernyőolvasóval
-elérhető. Nincs fáklyaváltó, üzemanyagsáv, térképgomb vagy még nem működő
+elérhető. Nincs fáklyaváltó, üzemanyagsáv vagy még nem működő
 gyorsbillentyű. A részletes utasítások a **Küldetéssúgó** alatt találhatók.
 
 A validált küldetés `startingTimeMs: 60000` kezdőidővel indul. Az első
@@ -151,7 +151,7 @@ szimulációval együtt áll. Legfeljebb 15 másodpercnél piros, finoman pulzá
 HUD és visszafogott lámpapislákolás figyelmeztet. A csökkentett mozgás
 beállítása mindkét hatást kikapcsolja, az órát nem.
 
-A **Küldetés mentése** játékban és szünetben használható.
+A **Küldetés mentése** játékban, szünetben és térképnézés közben használható.
 Újratöltés után a tesztszobai **Mentett küldetés folytatása** tölti vissza.
 Időlejáratkor az **Újrapróbálás** a kézi mentést, hiányában az aktuális
 szobába belépés memóriában tartott pillanatképét használja; az első szobában
@@ -163,8 +163,10 @@ tárhelyébe, a `sketchplorer-mission:<küldetésazonosító>` kulcsra.
 A pillanatkép minden megvalósított szoba bejártságát/világítását, a kulcsokat,
 leltárt, nyitott kapukat, tárgyakat, felvett bónuszokat, játékospozíciót,
 hátralévő/eltelt időt és lámpaállapotot/irányt/pislákolási fázist visszaállít.
-Térkép-, emlékezet-, csapda- és feladványállapotot még nem szimulálunk üres
-mezőkkel. A mentés a teljes validált pályaadathoz kötött: pályamódosítás után
+A térkép ugyanebből a bejártságból, kapu- és világításállapotból épül fel;
+nyitottsága átmeneti UI-állapot, nem mentendő.
+Tekercses felfedezettséget, emlékezet-, csapda- és feladványállapotot még nem
+szimulálunk üres mezőkkel. A mentés a teljes validált pályaadathoz kötött: játékmeneti pályamódosítás után
 inkompatibilis. Hiányzó, hibás, inkompatibilis vagy nem menthető adatnál
 lokalizált jelzés jelenik meg; hibás betöltés nem válik észrevétlenül hiányzó
 mentéssé, a sikertelen írás nem cseréli le a korábbi mentést.
@@ -172,6 +174,36 @@ mentéssé, a sikertelen írás nem cseréli le a korábbi mentést.
 Kulcsfelvétel után a még zárt kapu visszafogott zöld keretet és HUD-jelzést
 kap. A nyitott kép, ütközés megszűnése és kulcselhasználás továbbra is együtt,
 odasétáláskor történik; a tekercs nem nyitja a kijáratot.
+
+### Küldetéstérkép — 4/A mérföldkő
+
+A küldetés HUD-jának **Térkép (Tab)** gombja vagy a vászon billentyűzetfókuszánál
+a `Tab` nyitja a csak olvasható SVG-áttekintést. A meglátogatott szobák
+alaprajza, falai, kapui és kijárata látható; az aktuális szoba kiemelt,
+a szobavilágítás megmarad. Az ismeretlen szomszéd felé `?` jelzi az átjárót,
+alaprajz és tárgyak felfedése nélkül. `X`, `+` és `/` különbözteti meg a zárt,
+feloldható és nyitott kaput; kulcsfelvétel még nem jelöl valódi nyitást.
+
+Térképnézés alatt a mozgás, az óra és a lámpaszimuláció áll.
+A **Térkép bezárása (Esc)** vagy `Esc` zárja; a térképen a `Tab`/`Shift+Tab`
+a mentés és bezárás között léptet. Bezáráskor visszaáll a fókusz, és a korábbi
+kézi vagy háttérlap miatti szünet nem szűnik meg. A térképi mentésnek külön
+lokalizált siker-/hibajelzése van. Folytatás/újrapróbálás továbbra is szüneteltetve
+indul; az áttekintés a visszaállított állapotot mutatja.
+
+Minden küldetésszobához kötelező egyedi, egész `mapPosition` (`x`/`y`, -100..100)
+a [pálya-JSON-ben](../public/levels/first-mission.json): belépő `(0, 0)`, csarnok
+`(1, 0)`. Ez csak térképi elhelyezés; a 60 mp, +15 mp és játékbeli geometria
+változatlan. Telepítéskor a pályafájlban is frissíteni kell ezeket a mezőket;
+hiányos/hibás adatnál nincs kikövetkeztetett helyettesítő elrendezés.
+
+A térkép előtti v1 mentés csak akkor migrálható, ha a tárolt pályaazonosság
+pontosan megegyezik a jelenlegi definíció `mapPosition` nélküli alakjával.
+A teljes mentésvalidálás így is lefut. A migráció memóriában történik;
+csak a kifejezett mentés írja az új azonosságot, sikertelen írás nem cseréli le
+a régit. A pillanatkép v1 marad, mert ebben a szeletben nincs új tartós állapotmező.
+A tekercses ismeretlen alaprajz, kitakarás, környezeti emlékezet és fáklya
+továbbra is a 4. mérföldkő későbbi része.
 
 ### Rajzolt elemek és színezés
 

@@ -46,4 +46,17 @@ export interface Messages {
   readonly hudTreasure: string;
   readonly hudFlashlight: string;
   readonly hudMovement: string;
+  readonly openMap: string;
+  readonly closeMap: string;
+  readonly mapTitle: string;
+  readonly mapInstructions: string;
+  readonly mapRoom: string;
+  readonly mapCurrent: string;
+  readonly mapUnknown: string;
+  readonly mapLocked: string;
+  readonly mapUnlockable: string;
+  readonly mapOpen: string;
+  readonly mapExit: string;
+  readonly mapGate: string;
+  readonly mapLighting: string;
 }

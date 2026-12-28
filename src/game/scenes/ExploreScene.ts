@@ -4,6 +4,7 @@ import type { FlashlightConfiguration, GameBridge, GameConfig, GameViewport } fr
 import { EXPLORER_RADIUS, Explorer } from '@/game/entities/Explorer';
 import { FlashlightSystem } from '@/game/FlashlightSystem';
 import { GameHud } from '@/game/GameHud';
+import { GameMap } from '@/game/GameMap';
 import { RoomNavigator } from '@/game/navigation';
 import { ROOM_BOUNDS, type TestRoomDefinition } from '@/types/roomGeometry';
 import { Mission } from '@/game/Mission';
@@ -31,6 +32,7 @@ export class ExploreScene extends Phaser.Scene {
   private explorer: Explorer | undefined;
   private flashlight: FlashlightSystem | undefined;
   private hud: GameHud | undefined;
+  private map: GameMap | undefined;
   private physicsWorld: Phaser.Physics.Arcade.World | undefined;
   private navigator: RoomNavigator | undefined;
   private paused = false;
@@ -107,7 +109,11 @@ export class ExploreScene extends Phaser.Scene {
     if (!parent) {
       throw new Error('Unable to attach the game HUD');
     }
-    this.hud = new GameHud(parent, this.togglePause, () => this.scene.restart(), !!this.mission, this.saveMission);
+    this.game.canvas.tabIndex = 0;
+    this.map = this.mission && this.missionDefinition
+      ? new GameMap(parent, this.missionDefinition, this.mission, this.closeMap, this.saveMission) : undefined;
+    this.hud = new GameHud(parent, this.togglePause, () => this.scene.restart(), !!this.mission,
+      this.saveMission, this.mission ? this.openMap : undefined);
     this.hud.setFlashlightEnabled(this.flashlightEnabled);
     this.updateMissionHud();
     if (this.mission) this.autoSaveSnapshot = this.makeSnapshot();
@@ -115,13 +121,14 @@ export class ExploreScene extends Phaser.Scene {
     this.hidden = document.hidden;
     this.skipNextDelta = false;
     document.addEventListener('visibilitychange', this.handleVisibility);
+    document.addEventListener('keydown', this.handleMapKey);
     this.applyPauseState();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.handleShutdown, this);
   }
 
   public update(_time: number, delta: number): void {
-    if (!this.explorer || !this.flashlight || this.ended || this.paused || this.hidden) {
+    if (!this.explorer || !this.flashlight || this.ended || this.paused || this.hidden || this.map?.isOpen) {
       return;
     }
     if (this.skipNextDelta) {
@@ -358,6 +365,8 @@ export class ExploreScene extends Phaser.Scene {
   }
 
   private handlePointerDown(pointer: Phaser.Input.Pointer): void {
+    if (this.paused || this.hidden || this.ended || this.map?.isOpen) return;
+    if (pointer.event.target === this.game.canvas) this.game.canvas.focus({ preventScroll: true });
     this.updateAim(pointer);
     if ((!pointer.wasTouch && pointer.button !== 0) || !this.explorer) {
       return;
@@ -396,6 +405,7 @@ export class ExploreScene extends Phaser.Scene {
 
   private handleShutdown(): void {
     document.removeEventListener('visibilitychange', this.handleVisibility);
+    document.removeEventListener('keydown', this.handleMapKey);
     this.motionPreference?.removeEventListener('change', this.handleMotionPreference);
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.handleShutdown, this);
@@ -407,6 +417,8 @@ export class ExploreScene extends Phaser.Scene {
     this.unsubscribeBridge = undefined;
     this.hud?.destroy();
     this.hud = undefined;
+    this.map?.destroy();
+    this.map = undefined;
     this.flashlight = undefined;
     this.explorer = undefined;
     this.navigator = undefined;
@@ -437,15 +449,37 @@ export class ExploreScene extends Phaser.Scene {
   private applyPauseState(): void {
     this.explorer?.body.setVelocity(0, 0);
     this.input.keyboard?.resetKeys();
-    if (this.paused || this.hidden) {
+    if (this.paused || this.hidden || this.map?.isOpen) {
       this.physics.world.pause();
       this.scene.pause();
     } else {
       this.physics.world.resume();
       this.scene.resume();
     }
-    this.hud?.setPaused(this.paused || this.hidden);
+    this.hud?.setPaused(this.paused || this.hidden || !!this.map?.isOpen);
   }
+
+  private readonly openMap = (): void => {
+    if (!this.map || this.ended || this.map.isOpen) return;
+    this.map.show();
+    this.applyPauseState();
+  };
+
+  private readonly closeMap = (): void => {
+    if (!this.map?.isOpen) return;
+    this.map.hide();
+    this.skipNextDelta = true;
+    this.applyPauseState();
+  };
+
+  private readonly handleMapKey = (event: KeyboardEvent): void => {
+    if (event.key !== 'Tab' || event.shiftKey || event.repeat || event.ctrlKey || event.altKey
+      || event.metaKey || !this.map || this.map.isOpen || this.ended) return;
+    if (event.target instanceof HTMLElement
+      && event.target.closest('button, a, input, textarea, select, [contenteditable="true"]')) return;
+    event.preventDefault();
+    this.openMap();
+  };
 
   private readonly handleVisibility = (): void => {
     this.hidden = document.hidden;
@@ -474,9 +508,11 @@ export class ExploreScene extends Phaser.Scene {
       if (!this.missionDefinition || this.ended) throw new Error('Saving is unavailable outside an active mission');
       this.saves.save(this.makeSnapshot(), this.missionDefinition);
       this.hud?.setSaveFeedback('saved');
+      this.map?.setSaveFeedback('saved');
     } catch (error: unknown) {
       console.error('Unable to save mission:', error);
       this.hud?.setSaveFeedback('failed');
+      this.map?.setSaveFeedback('failed');
     }
   };
 
@@ -501,7 +537,10 @@ export class ExploreScene extends Phaser.Scene {
     this.explorer.cancelPath();
     this.explorer.body.reset(snapshot.position.x, snapshot.position.y);
     this.restoreLight(snapshot);
-    this.hud = new GameHud(parent, this.togglePause, () => this.scene.restart(), true, this.saveMission);
+    this.map?.destroy();
+    this.map = new GameMap(parent, this.missionDefinition, this.mission, this.closeMap, this.saveMission);
+    this.hud = new GameHud(parent, this.togglePause, () => this.scene.restart(), true,
+      this.saveMission, this.openMap);
     this.hud.setFlashlightEnabled(this.flashlightEnabled);
     this.refreshRoom(this.explorer);
     this.paused = true;
@@ -516,6 +555,8 @@ export class ExploreScene extends Phaser.Scene {
     this.scene.pause();
     this.hud?.destroy();
     this.hud = undefined;
+    this.map?.destroy();
+    this.map = undefined;
     this.onMissionComplete?.(outcome);
   }
 }

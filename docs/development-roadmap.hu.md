@@ -8,7 +8,7 @@
 - Alap Zustand perzisztencia.
 - Háromnyelvű szünet, folytatás és szobai újrakezdés.
 - Rajzos, imperatív SVG HUD: bal felül szoba/leltár/lámpa/idő, jobb felül
-  mentés/szünet, alul mozgási súgó. A lámpa csak jelző; nincs korai térkép/fáklya vezérlő.
+  térkép/mentés/szünet, alul mozgási súgó. A lámpa csak jelző; nincs fáklyavezérlő.
 - Működő strict TypeScript, Vitest, Vite build és Playwright füstteszt.
 - Van billentyűzettel, egérkattintással és koppintással mozgatható játékos,
   szobahatár- és belső akadályütközés, valamint alap szünet-HUD; feladvány,
@@ -29,7 +29,9 @@
   A visszaállítás szüneteltetve indul; csökkentett mozgásnál nincs kritikus pulzus.
 - A tesztszoba vékony válaszfalakból álló labirintus; a játékos ütközési
   sugara 9 px, sebessége 140 px/s, a fénykúp hatótávja 240 px.
-- Még nem implementált: térkép, csapdák, animált átmenetek, környezeti emlékezet,
+- 4/A térkép meglátogatott alaprajzokkal, ismeretlen szomszédok jelölésével,
+  kapu/világítás állapottal, mentéssel és szimulációs szünettel.
+- Még nem implementált: tekercses térképfelfedés, csapdák, animált átmenetek, környezeti emlékezet,
   kitakarás, fáklya és feladványok.
 
 ## Tervezett játékmenet
@@ -151,7 +153,7 @@ küldetésként befejezhető legyen.
 - [x] Közös küldetésóra és egyszer felvehető időbónuszok; lejárati kudarc.
 - [ ] Teljes szimuláció szüneteltetése szünetmenüben, háttérlapon, térképen
   és átmenetek alatt.
-  Szünet és háttérlap kész; térkép és animált átmenetek még nincsenek.
+  Szünet, háttérlap és térkép kész; animált átmenetek még nincsenek.
 - [x] Verziózott, validált teljes küldetés-pillanatkép, szobabelépési visszaállási pont és egy
   tartós kézi mentés küldetésenként, menüből folytatással.
 - [x] Mentés játékban/szünetben; tiltás eredmény alatt;
@@ -201,11 +203,13 @@ időlimit és a teljes mentés/visszaállítás tesztelt.
 
 **Cél:** A felfedezés, a szobavilágítás és a térkép állapota összhangban marad.
 
-- [ ] A szobák, ajtók, felfedezettség és kapcsolt világítás közös
+- [x] A szobák, ajtók, felfedezettség és kapcsolt világítás közös
   állapotmodellje a teljes pályához.
-- [ ] Nagy térkép megjelenítése a jóváhagyott felfedezési szabályok szerint.
-- [ ] Az ismeretlen szomszédos szobák felé vezető átjárók jelölése.
-- [ ] A fel nem fedezett és felfedezett szobák, valamint az ismert ajtók
+- [x] 4/A: nagy SVG-térkép a meglátogatott szobák alaprajzával, aktuális szoba,
+  kapu- és világításállapot. `Tab`/mobilgomb nyitja, `Esc` bezárja; mentés,
+  fókuszkezelés és a korábbi szünet megőrzése. Tekercses felfedés külön, lent.
+- [x] Az ismeretlen szomszédos szobák felé vezető átjárók jelölése.
+- [x] A fel nem fedezett és felfedezett szobák, valamint az ismert ajtók
   állapotváltozásainak tesztje.
 - [ ] Közös kitakarás a renderelésben és logikában: falak, zárt ajtók és
   minden tömör ütköző akadály.
@@ -217,7 +221,9 @@ időlimit és a teljes mentés/visszaállítás tesztelt.
   vizuális. Szünet, kitakarás és fényváltás célzott tesztje.
 - [ ] Tekercsekhez rendelt ismeretlen alaprajzok/titkos kapcsolatok
   megjelenítése; ismert, de még nem meglátogatott szobák külön jelölése.
-- [ ] A térképen belépéskor felfedezettként jelölt szobák megjelenítése.
+- [x] A térképen belépéskor felfedezettként jelölt szobák megjelenítése.
+- [x] Egyedi JSON-térképpozíciók és a térkép előtti v1 mentések explicit,
+  kizárólag a hozzáadott metadata hiányát elfogadó, teljesen validált migrációja.
 
 **Kész, ha:** a bejárás és a visszatérés során a térkép és a szobák állapotai
 konzisztensek, a kitakarás közös, és az utófény vagy szobavilágítás nem teszi
@@ -365,6 +371,6 @@ hallgatólagos, minden pályára érvényes konstansok.
 
 A **Sprint C / 3. mérföldkő** a jelenlegi mechanikákra lezárt:
 validált JSON-pályák, közös megszakítható betöltő, BootScene és explicit hibák.
-A következő fő lépés a **4. mérföldkő** világítása és térképe; a 2. mérföldkőből
+A 4/A térkép elkészült; a következő fő lépés a **4/B közös fénykitakarás**. A 2. mérföldkőből
 az egyszerű animált szobaváltás továbbra is nyitott. Fáklya, rejtett nyomok,
 feladványok és filmszerű látvány még nincsenek implementálva.

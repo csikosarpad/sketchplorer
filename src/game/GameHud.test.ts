@@ -56,7 +56,7 @@ describe('GameHud', () => {
     expect(document.querySelector('.game-hud')).toBeNull();
   });
 
-  it('retains pause and save actions without adding torch or map controls', () => {
+  it('retains pause and save actions when the optional map action is absent', () => {
     const pause = vi.fn();
     const save = vi.fn();
     hud = new GameHud(document.body, pause, vi.fn(), true, save);
@@ -71,5 +71,18 @@ describe('GameHud', () => {
     hud.setSaveFeedback('failed');
     expect(document.querySelector('[role="status"]')?.textContent)
       .toContain('Paused · Unable to save.');
+  });
+
+  it('exposes a localized map action only when a mission supplies it', () => {
+    const openMap = vi.fn();
+    hud = new GameHud(document.body, vi.fn(), vi.fn(), true, vi.fn(), openMap);
+    const button = document.querySelector<HTMLButtonElement>('.hud-map');
+    expect(button?.hidden).toBe(false);
+    expect(button?.getAttribute('aria-label')).toBe('Map (Tab)');
+    button?.click();
+    expect(openMap).toHaveBeenCalledOnce();
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['de-DE']);
+    window.dispatchEvent(new Event('languagechange'));
+    expect(button?.getAttribute('aria-label')).toBe('Karte (Tab)');
   });
 });

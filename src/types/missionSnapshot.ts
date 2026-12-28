@@ -34,6 +34,18 @@ export const missionSnapshotSchema = missionStateSchema.safeExtend({
 export type MissionStateSnapshot = z.infer<typeof missionStateSchema>;
 export type MissionSnapshot = z.infer<typeof missionSnapshotSchema>;
 
+export function migrateMissionSnapshot(value: unknown, definition: MissionDefinition): MissionSnapshot {
+  const snapshot = missionSnapshotSchema.parse(value);
+  const legacyDefinition = {
+    ...definition,
+    rooms: definition.rooms.map(({ mapPosition: _mapPosition, ...room }) => room),
+  };
+  if (snapshot.definitionSignature === JSON.stringify(legacyDefinition)) {
+    snapshot.definitionSignature = JSON.stringify(definition);
+  }
+  return validateMissionSnapshot(snapshot, definition);
+}
+
 export function validateMissionSnapshot(value: unknown, definition: MissionDefinition): MissionSnapshot {
   const snapshot = missionSnapshotSchema.parse(value);
   const fail = (condition: boolean, message: string) => {

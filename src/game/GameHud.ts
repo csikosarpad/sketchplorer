@@ -7,6 +7,7 @@ const ICON_PATHS = {
   treasure: 'M3 11V8a9 9 0 0 1 18 0v3M3 11h18v9H3v-9Zm0 4h18M10 11v6h4v-6',
   flashlight: 'm4 15 8-8 5 5-8 8-5-5Zm8-8 2-4 7 7-4 2M18 2l-1 3m5 1-3 1m3 6-3-1',
   clock: 'M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0ZM12 6v6l4 2',
+  map: 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16',
 };
 
 function createIcon(name: keyof typeof ICON_PATHS): SVGSVGElement {
@@ -34,6 +35,7 @@ export class GameHud {
   private readonly objectives = document.createElement('span');
   private readonly clock = document.createElement('span');
   private readonly saveButton = document.createElement('button');
+  private readonly mapButton = document.createElement('button');
   private readonly roomLabel = document.createElement('span');
   private readonly keyCounter = document.createElement('span');
   private readonly relicCounter = document.createElement('span');
@@ -62,6 +64,7 @@ export class GameHud {
     restart: () => void,
     mission = false,
     save?: () => void,
+    openMap?: () => void,
   ) {
     this.element.className = 'game-hud';
     this.missionMode = mission;
@@ -92,6 +95,11 @@ export class GameHud {
     this.saveButton.type = 'button';
     this.saveButton.hidden = !mission;
     if (save) this.saveButton.addEventListener('click', save);
+    this.mapButton.type = 'button';
+    this.mapButton.className = 'hud-map';
+    this.mapButton.hidden = !mission || !openMap;
+    this.mapButton.append(createIcon('map'));
+    if (openMap) this.mapButton.addEventListener('click', openMap);
     this.clock.className = 'mission-clock hud-counter hud-frame';
     this.clock.hidden = !mission;
     this.clock.setAttribute('role', 'timer');
@@ -104,7 +112,7 @@ export class GameHud {
     this.restartButton.addEventListener('click', restart);
     inventory.append(this.roomLabel, this.keyCounter, this.relicCounter, this.treasureCounter,
       this.lightIndicator, this.clock);
-    controls.append(this.saveButton, this.pauseButton, this.restartButton);
+    controls.append(this.mapButton, this.saveButton, this.pauseButton, this.restartButton);
     header.append(inventory, controls);
     const footer = document.createElement('div');
     footer.className = 'game-hud-footer';
@@ -182,6 +190,8 @@ export class GameHud {
     this.pauseButton.textContent = this.paused ? messages.resume : messages.pause;
     this.restartButton.textContent = messages.restart;
     this.saveButton.textContent = messages.saveMission;
+    this.mapButton.setAttribute('aria-label', messages.openMap);
+    this.mapButton.title = messages.openMap;
     this.instructions.textContent = messages.hudMovement;
     this.roomLabel.textContent = messages.hudTestRoom;
     this.keyCounter.title = messages.hudKeys;

@@ -87,7 +87,9 @@ A kézi mentés és a szobabelépési pillanatkép minden jelenlegi szobaállapo
 visszaállít. Legfeljebb 15 másodpercnél piros HUD-pulzus és finom lámpapislákolás
 figyelmeztet; csökkentett mozgásnál egyik sem animálódik. Kulcsfelvételkor a
 zárt kapu feloldhatóságot jelez, továbbra is odasétáláskor nyílik.
-Az alábbi térkép, csapdák, animált átmenetek, környezeti emlékezet és feladványok
+Az áttekintő térkép a meglátogatott alaprajzokat, kapukat és világítást mutatja;
+nézése szüneteltet, menthető, bezárása nem oldja fel a korábbi szünetet.
+Az alábbi tekercses térképfelfedés, csapdák, animált átmenetek, környezeti emlékezet és feladványok
 tervek maradnak; állapotukkal a verziózott mentést megvalósításkor bővíteni kell.
 
 - **Közös óra:** Egy kötelező visszaszámláló a teljes több szobás küldetésre; pozitív kezdőideje validált pályaadat. A 90 s nem általános alapérték.

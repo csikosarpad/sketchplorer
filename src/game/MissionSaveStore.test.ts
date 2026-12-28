@@ -50,6 +50,42 @@ describe('MissionSaveStore', () => {
     expect(snapshot.roomId).toBe('hall');
   });
 
+  it('explicitly migrates pre-map signatures in memory without overwriting the stored save', () => {
+    const store = new MissionSaveStore(localStorage);
+    const snapshot = createSnapshot();
+    const legacyDefinition = {
+      ...definition,
+      rooms: definition.rooms.map(({ mapPosition: _mapPosition, ...room }) => room),
+    };
+    const raw = JSON.stringify({ ...snapshot, definitionSignature: JSON.stringify(legacyDefinition) });
+    localStorage.setItem(key, raw);
+    const migrated = store.load(definition);
+    expect(migrated).toEqual(snapshot);
+    expect(localStorage.getItem(key)).toBe(raw);
+    if (!migrated) throw new Error('Expected a migrated snapshot');
+    store.save(migrated, definition);
+    expect(JSON.parse(localStorage.getItem(key) ?? 'null')).toEqual(snapshot);
+  });
+
+  it('does not use migration to accept changed gameplay or invalid snapshot state', () => {
+    const store = new MissionSaveStore(localStorage);
+    const snapshot = createSnapshot();
+    const legacyDefinition = {
+      ...definition,
+      rooms: definition.rooms.map(({ mapPosition: _mapPosition, ...room }) => room),
+    };
+    for (const invalid of [
+      { ...snapshot, definitionSignature: JSON.stringify({ ...legacyDefinition, startingTimeMs: 61000 }) },
+      { ...snapshot, definitionSignature: JSON.stringify(legacyDefinition), inventory: ['missing'] },
+      { ...snapshot, definitionSignature: JSON.stringify(legacyDefinition), version: 2 },
+    ]) {
+      const raw = JSON.stringify(invalid);
+      localStorage.setItem(key, raw);
+      expect(() => store.load(definition)).toThrow();
+      expect(localStorage.getItem(key)).toBe(raw);
+    }
+  });
+
   it('rejects incompatible definitions, duplicate or unknown IDs, impossible keys, time and positions', () => {
     const snapshot = createSnapshot();
     for (const invalid of [

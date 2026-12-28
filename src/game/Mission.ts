@@ -1,4 +1,4 @@
-import type { MissionDefinition, MissionResult, MissionRoom } from '@/types/mission';
+import type { MissionDefinition, MissionGateState, MissionResult, MissionRoom } from '@/types/mission';
 import type { Point2D } from '@/types';
 import type { MissionStateSnapshot } from '@/types/missionSnapshot';
 
@@ -149,8 +149,17 @@ export class Mission {
     return !this.outcome && (this.openDoors.has(id) || this.findDoorKey(id) !== undefined);
   }
 
-  private findDoorKey(id: string): MissionRoom['keys'][number] | undefined {
-    return this.room.keys.find((key) => key.doorId === id && this.inventory.has(key.id));
+  public getGateState(roomId: string, id: string): MissionGateState {
+    const room = this.getRoom(roomId);
+    if (!room.doors.some((door) => door.id === id) && room.exit?.id !== id) {
+      throw new Error(`Unknown gate: ${id}`);
+    }
+    if (this.openDoors.has(id)) return 'open';
+    return this.findDoorKey(id, room) ? 'unlockable' : 'locked';
+  }
+
+  private findDoorKey(id: string, room = this.room): MissionRoom['keys'][number] | undefined {
+    return room.keys.find((key) => key.doorId === id && this.inventory.has(key.id));
   }
 
   private getRoom(id: string): MissionRoom {
