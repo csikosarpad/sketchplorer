@@ -39,4 +39,11 @@ export const hu: Messages = {
   missionTimeout: 'Sikertelen küldetés — elfogyott az idő',
   missionTimeoutDetail: 'Az újrapróbálás a kézi mentést, ennek hiányában az aktuális szobabelépési pillanatképet állítja vissza.',
   gateReady: 'Egy zárt kapu már feloldható. Sétálj hozzá a kulccsal.',
+  hudRoom: 'Szoba {room}/{total}',
+  hudTestRoom: 'Tesztszoba',
+  hudKeys: 'Kulcsok a leltárban',
+  hudRelics: 'Kötelező ereklyék',
+  hudTreasure: 'Opcionális kincsek',
+  hudFlashlight: 'Lámpa: {state}',
+  hudMovement: 'Mozgás: WASD/nyilak, vagy kattints/érints meg egy célpontot.',
 };

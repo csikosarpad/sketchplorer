@@ -39,4 +39,11 @@ export const en: Messages = {
   missionTimeout: 'Mission failed — time ran out',
   missionTimeoutDetail: 'Retry restores your manual save, or the current room-entry checkpoint if there is no manual save.',
   gateReady: 'A closed gate can now be unlocked. Approach it with the key.',
+  hudRoom: 'Room {room}/{total}',
+  hudTestRoom: 'Test room',
+  hudKeys: 'Keys in inventory',
+  hudRelics: 'Required relics',
+  hudTreasure: 'Optional treasure',
+  hudFlashlight: 'Flashlight: {state}',
+  hudMovement: 'Use WASD/arrows or click/tap a destination to explore.',
 };

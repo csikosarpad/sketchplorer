@@ -37,4 +37,11 @@ export interface Messages {
   readonly missionTimeout: string;
   readonly missionTimeoutDetail: string;
   readonly gateReady: string;
+  readonly hudRoom: string;
+  readonly hudTestRoom: string;
+  readonly hudKeys: string;
+  readonly hudRelics: string;
+  readonly hudTreasure: string;
+  readonly hudFlashlight: string;
+  readonly hudMovement: string;
 }

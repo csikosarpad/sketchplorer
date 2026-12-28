@@ -50,6 +50,7 @@ export class ExploreScene extends Phaser.Scene {
   private hidden = false;
   private skipNextDelta = false;
   private motionPreference: MediaQueryList | undefined;
+  private flashlightEnabled = true;
 
   public constructor(
     private readonly bridge: GameBridge,
@@ -98,7 +99,9 @@ export class ExploreScene extends Phaser.Scene {
     this.motionPreference.addEventListener('change', this.handleMotionPreference);
 
     this.unsubscribeBridge = this.bridge.subscribeFlashlight((enabled) => {
+      this.flashlightEnabled = enabled;
       this.flashlight?.setEnabled(enabled);
+      this.hud?.setFlashlightEnabled(enabled);
     });
     if (this.initialSnapshot) this.restoreLight(this.initialSnapshot);
 
@@ -107,6 +110,7 @@ export class ExploreScene extends Phaser.Scene {
       throw new Error('Unable to attach the game HUD');
     }
     this.hud = new GameHud(parent, this.togglePause, () => this.scene.restart(), !!this.mission, this.saveMission);
+    this.hud.setFlashlightEnabled(this.flashlightEnabled);
     this.updateMissionHud();
     if (this.mission) this.autoSaveSnapshot = this.makeSnapshot();
     this.paused = !!this.initialSnapshot;
@@ -499,6 +503,7 @@ export class ExploreScene extends Phaser.Scene {
     this.explorer.body.reset(snapshot.position.x, snapshot.position.y);
     this.restoreLight(snapshot);
     this.hud = new GameHud(parent, this.togglePause, () => this.scene.restart(), true, this.saveMission);
+    this.hud.setFlashlightEnabled(this.flashlightEnabled);
     this.refreshRoom(this.explorer);
     this.paused = true;
     this.applyPauseState();

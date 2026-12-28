@@ -7,6 +7,8 @@
 - One dark `ExploreScene` with a mouse-controlled cone light.
 - Basic Zustand persistence.
 - Pause, resume, and room restart controls in three languages.
+- Sketch-style imperative SVG HUD: top-left room/inventory/light/time, top-right
+  Save/Pause, bottom movement hints; read-only flashlight, no premature map/torch controls.
 - Working strict TypeScript, Vitest, Vite build, and Playwright smoke test.
 - A keyboard-, mouse-, and touch-controlled player, room-boundary and interior
   obstacle collisions, and a basic pause HUD; puzzles and audio are not

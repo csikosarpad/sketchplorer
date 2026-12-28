@@ -7,6 +7,8 @@
 - Egy sötét `ExploreScene` egérrel irányítható kúpfénnyel.
 - Alap Zustand perzisztencia.
 - Háromnyelvű szünet, folytatás és szobai újrakezdés.
+- Rajzos, imperatív SVG HUD: bal felül szoba/leltár/lámpa/idő, jobb felül
+  mentés/szünet, alul mozgási súgó. A lámpa csak jelző; nincs korai térkép/fáklya vezérlő.
 - Működő strict TypeScript, Vitest, Vite build és Playwright füstteszt.
 - Van billentyűzettel, egérkattintással és koppintással mozgatható játékos,
   szobahatár- és belső akadályütközés, valamint alap szünet-HUD; feladvány,

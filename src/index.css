@@ -55,6 +55,8 @@ body,
   max-width: calc(100% - 1rem);
   color: #fff;
   font-size: 0.75rem;
+  max-height: calc(100% - 9rem);
+  overflow-y: auto;
 
   & p {
     margin: 0 0 0.25rem;

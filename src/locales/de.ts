@@ -39,4 +39,11 @@ export const de: Messages = {
   missionTimeout: 'Mission gescheitert — Zeit abgelaufen',
   missionTimeoutDetail: 'Wiederholen lädt den manuellen Spielstand oder, falls keiner existiert, den Kontrollpunkt beim Betreten des aktuellen Raums.',
   gateReady: 'Ein geschlossenes Tor lässt sich jetzt entriegeln. Nähere dich mit dem Schlüssel.',
+  hudRoom: 'Raum {room}/{total}',
+  hudTestRoom: 'Testraum',
+  hudKeys: 'Schlüssel im Inventar',
+  hudRelics: 'Benötigte Relikte',
+  hudTreasure: 'Optionale Schätze',
+  hudFlashlight: 'Taschenlampe: {state}',
+  hudMovement: 'Mit WASD/Pfeiltasten bewegen oder ein Ziel anklicken/antippen.',
 };

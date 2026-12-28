@@ -188,6 +188,16 @@ Missing or invalid mission data displays a localized error, not a fallback room.
 
 ### Mission Time and Saves
 
+The imperative HUD follows the sketch-style reference
+[`room-map-torch-game-03.jpg`](./plan/graphics/room-map-torch-game-03.jpg):
+room and SVG key/relic/treasure counters at the top left, a read-only flashlight
+indicator and mission clock alongside them, and Save/Pause controls at the top
+right. Movement hints and feedback sit at the bottom. Thin, subdued frames
+replace opaque status panels; mobile layouts wrap without intercepting movement.
+Full visited-room/open-door/lighting summaries remain available to screen readers.
+There is no torch switch, fuel gauge, map button or unimplemented shortcut.
+The detailed mission instructions are under **Mission help**.
+
 The validated mission has `startingTimeMs: 60000`. Its first room contains one
 blue potion time bonus at `(500, 500)`, worth `bonusMs: 15000`; each room declares
 its `timeBonuses` array, including empty arrays. Bonuses are collected once per

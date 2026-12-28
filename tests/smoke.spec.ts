@@ -264,7 +264,7 @@ for (const pointerMovement of ['stop-at-obstacle', 'pathfinding']) {
     const status = page.locator('.mission-status');
     await expect(status).toHaveText('Room 1/2 · Visited: 1 · Keys: 0 · Open doors: 0');
     await expect(page.getByRole('button', { name: 'Restart', exact: true })).toBeHidden();
-    await expect(page.getByText('Timed mission', { exact: false })).toBeVisible();
+    await expect(page.getByText('Mission help', { exact: true })).toBeVisible();
 
     // Approach the locked door above the key, then move down to its collision face.
     await moveExplorerTo(page, 'y', 300);

@@ -178,15 +178,15 @@ export function PhaserCanvas() {
     <div ref={containerRef} className="phaser-canvas">
       {config && !missionResult && (
         <div className="game-mode-controls" lang={locale}>
-          {missionMode && (
+          {missionMode && (!mission || mission === 'error') && (
             <p role={mission === 'error' ? 'alert' : undefined}>
-              {mission === 'error' ? messages.missionUnavailable
-                : mission ? messages.missionPrototype : messages.missionLoading}
+              {mission === 'error' ? messages.missionUnavailable : messages.missionLoading}
             </p>
           )}
           {missionMode && mission && mission !== 'error' && (
             <details>
               <summary>{messages.missionHelp}</summary>
+              <p>{messages.missionPrototype}</p>
               <p>{messages.missionInstructions}</p>
             </details>
           )}

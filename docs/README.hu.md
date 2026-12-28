@@ -108,6 +108,16 @@ Hibás/hiányzó pálya lokalizált hibát jelez.
 
 ### Küldetésóra és mentés
 
+Az imperatív HUD a
+[`room-map-torch-game-03.jpg`](../plan/graphics/room-map-torch-game-03.jpg)
+rajzos elrendezését követi: bal felül szoba, SVG kulcs-/ereklye-/kincsszámlálók,
+csak jelző lámpaikon és küldetésóra; jobb felül mentés és szünet.
+Alul rövid mozgási súgó és állapotjelzés látható. A nagy, fedő panelek helyett
+vékony, visszafogott keretek vannak; mobilon tördelődnek, nem fogják el a mozgást.
+A bejárt szobák, nyitott ajtók és szobavilágítás teljes összegzése képernyőolvasóval
+elérhető. Nincs fáklyaváltó, üzemanyagsáv, térképgomb vagy még nem működő
+gyorsbillentyű. A részletes utasítások a **Küldetéssúgó** alatt találhatók.
+
 A validált küldetés `startingTimeMs: 60000` kezdőidővel indul. Az első
 szobában `(500, 500)` helyen egy kék fiola `bonusMs: 15000` időt ad.
 Minden szoba megadja a `timeBonuses` tömbjét, az üreseket is. Egy bónusz
