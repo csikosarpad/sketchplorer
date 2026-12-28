@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import Phaser from 'phaser';
 
 import { ExploreScene } from '@/game/scenes/ExploreScene';
+import { BootScene } from '@/game/scenes/BootScene';
+import { loadValidatedJson } from '@/game/loadValidatedJson';
 import { isWebglAvailable } from '@/game/webglSupport';
 import { getMessages, resolveLocale } from '@/locales';
 import { gameBridge } from '@/store/gameBridge';
@@ -9,6 +11,7 @@ import { gameConfigSchema, type GameConfig } from '@/types/gameConfig';
 import { missionSchema, type MissionDefinition, type MissionOutcome } from '@/types/mission';
 import { MissionSaveStore } from '@/game/MissionSaveStore';
 import type { MissionSnapshot } from '@/types/missionSnapshot';
+import { testRoomSchema, type TestRoomDefinition } from '@/types/roomGeometry';
 
 export function PhaserCanvas() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -17,6 +20,7 @@ export function PhaserCanvas() {
   const [config, setConfig] = useState<GameConfig | 'error' | null>(null);
   const [missionMode, setMissionMode] = useState(false);
   const [mission, setMission] = useState<MissionDefinition | 'error' | null>(null);
+  const [testRoom, setTestRoom] = useState<TestRoomDefinition | 'error' | null>(null);
   const [missionResult, setMissionResult] = useState<MissionOutcome | null>(null);
   const [resumeRequested, setResumeRequested] = useState(false);
   const [resumeError, setResumeError] = useState<'missing' | 'invalid' | null>(null);
@@ -42,55 +46,57 @@ export function PhaserCanvas() {
     }
 
     const controller = new AbortController();
-    void fetch(`${import.meta.env.BASE_URL}game-config.json`, {
-      signal: controller.signal,
-      cache: 'no-store',
-    }).then(async (response) => {
-      if (!response.ok) {
-        throw new Error(`Game configuration request failed: ${response.status}`);
-      }
-      const data: unknown = await response.json();
-      return gameConfigSchema.parse(data);
-    }).then((loadedConfig) => {
-      if (!controller.signal.aborted) {
-        setConfig(loadedConfig);
-      }
-    }).catch((error: unknown) => {
-      if (!controller.signal.aborted) {
-        console.error('Unable to load game configuration:', error);
-        setConfig('error');
-      }
-    });
+    void loadValidatedJson(`${import.meta.env.BASE_URL}game-config.json`, gameConfigSchema, controller.signal)
+      .then((loadedConfig) => {
+        if (!controller.signal.aborted) {
+          setConfig(loadedConfig);
+        }
+      }).catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          console.error('Unable to load game configuration:', error);
+          setConfig('error');
+        }
+      });
 
     return () => controller.abort();
   }, [webglAvailable]);
 
   useEffect(() => {
-    if (!missionMode) return;
+    if (!webglAvailable || missionMode) return;
     const controller = new AbortController();
-    void fetch(`${import.meta.env.BASE_URL}levels/first-mission.json`, {
-      signal: controller.signal,
-      cache: 'no-store',
-    }).then(async (response) => {
-      if (!response.ok) throw new Error(`Mission request failed: ${response.status}`);
-      const data: unknown = await response.json();
-      return missionSchema.parse(data);
-    }).then((definition) => {
-      if (!controller.signal.aborted) setMission(definition);
-    }).catch((error: unknown) => {
-      if (!controller.signal.aborted) {
-        console.error('Unable to load mission:', error);
-        setMission('error');
-      }
-    });
+    void loadValidatedJson(`${import.meta.env.BASE_URL}levels/test-room.json`, testRoomSchema, controller.signal)
+      .then((definition) => {
+        if (!controller.signal.aborted) setTestRoom(definition);
+      }).catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          console.error('Unable to load test room:', error);
+          setTestRoom('error');
+        }
+      });
     return () => controller.abort();
-  }, [missionMode]);
+  }, [webglAvailable, missionMode]);
+
+  useEffect(() => {
+    if (!webglAvailable || !missionMode) return;
+    const controller = new AbortController();
+    void loadValidatedJson(`${import.meta.env.BASE_URL}levels/first-mission.json`, missionSchema, controller.signal)
+      .then((definition) => {
+        if (!controller.signal.aborted) setMission(definition);
+      }).catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          console.error('Unable to load mission:', error);
+          setMission('error');
+        }
+      });
+    return () => controller.abort();
+  }, [webglAvailable, missionMode]);
 
   useEffect(() => {
     const parent = containerRef.current;
 
+    const definition = missionMode ? mission : testRoom;
     if (!parent || !webglAvailable || !config || config === 'error' || artFailed
-      || (missionMode && (!mission || mission === 'error'))) {
+      || !definition || definition === 'error') {
       return;
     }
 
@@ -110,9 +116,10 @@ export function PhaserCanvas() {
         return;
       }
     }
-    const scene = new ExploreScene(gameBridge, config, missionMode && mission !== 'error' ? mission : null,
+    const onArtError = () => { if (!disposed) setArtFailed(true); };
+    const scene = new ExploreScene(gameBridge, config, definition,
       (result) => { if (!disposed) setMissionResult(result); },
-      () => { if (!disposed) setArtFailed(true); }, snapshot);
+      onArtError, snapshot);
     sceneRef.current = scene;
     const game = new Phaser.Game({
       type: Phaser.WEBGL,
@@ -131,7 +138,7 @@ export function PhaserCanvas() {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
       },
-      scene: [scene],
+      scene: [new BootScene(onArtError), scene],
     });
 
     return () => {
@@ -139,7 +146,7 @@ export function PhaserCanvas() {
       if (sceneRef.current === scene) sceneRef.current = null;
       game.destroy(true);
     };
-  }, [webglAvailable, config, missionMode, mission, runVersion, artFailed, resumeRequested]);
+  }, [webglAvailable, config, missionMode, mission, testRoom, runVersion, artFailed, resumeRequested]);
 
   if (!webglAvailable) {
     return (
@@ -172,12 +179,18 @@ export function PhaserCanvas() {
     setRetryFailed(false);
     setMissionResult(null);
     setMission(null);
+    setTestRoom(null);
     setMissionMode(!missionMode);
   };
   return (
     <div ref={containerRef} className="phaser-canvas">
       {config && !missionResult && (
         <div className="game-mode-controls" lang={locale}>
+          {!missionMode && (!testRoom || testRoom === 'error') && (
+            <p role={testRoom === 'error' ? 'alert' : undefined}>
+              {testRoom === 'error' ? messages.testRoomUnavailable : messages.testRoomLoading}
+            </p>
+          )}
           {missionMode && (!mission || mission === 'error') && (
             <p role={mission === 'error' ? 'alert' : undefined}>
               {mission === 'error' ? messages.missionUnavailable : messages.missionLoading}

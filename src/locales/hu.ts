@@ -11,6 +11,8 @@ export const hu: Messages = {
   navigationUnavailable: 'A célpont nem érhető el.',
   startMission: 'Küldetés indítása',
   testRoom: 'Vissza a tesztszobába',
+  testRoomLoading: 'Tesztszoba betöltése…',
+  testRoomUnavailable: 'Nem sikerült betölteni a tesztszobát. Ellenőrizd a pályafájlt, és töltsd újra az oldalt.',
   missionLoading: 'Küldetés betöltése…',
   missionUnavailable: 'Nem sikerült betölteni a küldetést. Ellenőrizd a pályafájlt, és próbáld újra.',
   missionPrototype: 'Időzített küldetés — szünetben is menthető. A mentés folytatása és az újrapróbálás szüneteltetve indul.',

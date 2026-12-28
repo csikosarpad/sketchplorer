@@ -55,16 +55,21 @@
   natív felbontásán mérik, az aszimmetrikus rajzot figyelembe véve,
   CSS-skálázástól függetlenül, a billentyűfelengedés
   után pedig megvárják a játék képkockáinak feldolgozását.
+  A WebGL smoke teszt megvárja a jelenet HUD-ját, majd rendereléshez igazított
+  animációs képkockában, natív vászonpixelekből mér, nem aszinkron PNG-mentésekből.
+  Továbbra is tíznél több mintavételezett színt és futásidejű hibák nélküli
+  működést követel meg.
   A GitHub Actions ugyanezt a minőségi kaput
-  futtatja push, pull request vagy kézi indítás esetén; az első távoli futtatás
-  még hátravan. Sikeres `main` push után az ellenőrzött `dist/` hét napig
+  futtatja push, pull request vagy kézi indítás esetén.
+  Sikeres `main` push után az ellenőrzött `dist/` hét napig
   letölthető `verified-frontend` artifactként. Automatikus élesítés nincs.
 
 ## Telepítés alkönyvtárba
 
 1. A projekt mappájában futtasd a `pnpm build` parancsot.
 2. A webkiszolgálón másold a `dist/` **tartalmát** a kívánt könyvtárba,
-   az `index.html`, az `assets/` és a `game-config.json` megtartásával.
+   az `index.html`, az `assets/`, a teljes `levels/` könyvtár és a
+   `game-config.json` megtartásával.
 3. Nyisd meg a könyvtár URL-jét záró perjellel, például
    `https://example.com/sketchplorer/`. A JavaScript, a CSS és a konfiguráció
    innen, relatív útvonalon töltődik be.
@@ -78,6 +83,23 @@ Az `@/` alias a forráskódban az `src/` mappára mutat, és a TypeScript, a Vit
 
 ## Fejlesztési ütemterv
 
+### Validált pályabetöltés
+
+A kezdő tesztlabirintus adatai a
+[`public/levels/test-room.json`](../public/levels/test-room.json) fájlban vannak:
+a kezdőpont, falak és körakadály változatlanok. A közös
+[`loadValidatedJson`](../src/game/loadValidatedJson.ts) megszakítható,
+`cache: 'no-store'` kérésből validál, még a Phaser-játék létrehozása előtt.
+A BootScene ezután a képeket tölti, és csak siker esetén indítja az ExploreScene-t.
+Hibás/hiányzó adatnál lokalizált hiba látható, nincs beégetett helyettesítő pálya.
+A tesztszoba sémája a geometriai határokat és az akadálymentes kezdőpontot is
+ellenőrzi. A közös [geometriai](../src/types/roomGeometry.ts) és
+[küldetéssémákat](../src/types/mission.ts) később a szerkesztő is használhatja.
+A virtuális nézet és a rajzolási stílus továbbra is kódban marad.
+A telepített JSON módosítása után töltsd újra az oldalt.
+A küldetés tartalma és normalizált pályaazonossága nem változott, ezért ez az
+átalakítás nem teszi inkompatibilissé a meglévő mentéseket.
+
 ### Első több szobás szelet
 
 A **Küldetés indítása** gomb a validált
@@ -85,6 +107,8 @@ A **Küldetés indítása** gomb a validált
 pályát tölti be. Sétálj a rajzolt kulcshoz, majd a kapuhoz:
 a megfelelő kulcs egyszer elfogy, az ajtó kinyílik, és átkerülsz a másik szobába.
 A nyitott kapcsolat oda-vissza járható, a kulcs nem jelenik meg újra.
+Minden kulcs csak a saját szobájának ajtajára vagy kijáratára hivatkozik;
+másik szobában talált kapukulcsot nem támogatunk.
 A karos kapcsolók odasétálással tartós szobavilágítást kapcsolnak.
 A tekercs kötelező ereklye, a fiola opcionális kincs; utóbbihoz ládakép is
 választható. A második szoba kulcsa a kijárati kaput nyitja, odasétáláskor

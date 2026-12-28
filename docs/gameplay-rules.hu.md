@@ -35,6 +35,9 @@ Ez a dokumentum rögzíti a **Sketchplorer** jóváhagyott játékmeneti szabál
     nyitja. A főcél teljesítése és a szobavilágítás nem nyitja ki. A kijutáshoz
     a teljesített főcél és a nyitott kijárat egyaránt szükséges.
 - **Szobán belüli kulcsszabály (validációs követelmény):** Ha egy szobában zárt ajtó található, ugyanabban a szobában legalább egy olyan kulcsnak elérhetőnek kell lennie, amely annak a szobának valamelyik zárt ajtaját nyitja.
+  Minden kulcs csak a saját szobájának ajtajára vagy kijáratára hivatkozhat.
+  Másik szoba kapujához tartozó kulcsot nem támogatunk; ez a korábbi ötlet
+  egyelőre elhalasztott.
 - **Szobavilágítás és kapcsolók:**
   - A villanykapcsoló nem kötelező eleme minden szobának (így tervezhetők kifejezetten sötét helyiségek is).
   - Ahol van kapcsoló, ott a felkapcsolás után a szobavilágítás **tartósan égve marad** (kivéve, ha egy adott pálya feladványa kifejezetten sötétséghez kötött mechanikát igényel).

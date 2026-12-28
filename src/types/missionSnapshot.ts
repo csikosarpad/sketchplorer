@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { MissionDefinition } from './mission';
+import { roomPointSchema } from './roomGeometry';
 
 const ids = z.array(z.string().min(1)).refine((values) => new Set(values).size === values.length,
   'Snapshot IDs must be unique');
@@ -20,7 +21,7 @@ export const missionSnapshotSchema = missionStateSchema.safeExtend({
   version: z.literal(1),
   missionId: z.string().min(1),
   definitionSignature: z.string(),
-  position: z.strictObject({ x: z.number().min(58).max(1222), y: z.number().min(58).max(662) }),
+  position: roomPointSchema,
   clock: z.strictObject({ remainingMs: z.number().positive(), elapsedMs: z.number().nonnegative() }),
   light: z.strictObject({
     type: z.literal('flashlight'),

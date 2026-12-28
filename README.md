@@ -99,7 +99,8 @@ metadata to be synchronized too.
 pnpm dev
 ```
 
-The starter opens `ExploreScene`, a dark 1280×720 maze-like test room. The
+The starter validates [`public/levels/test-room.json`](./public/levels/test-room.json),
+then `BootScene` loads artwork and starts `ExploreScene`, a dark 1280×720 maze-like test room. The
 explorer has a 9 px collision radius and moves at 140 px/s; the flashlight's
 range is 240 px. Move the explorer with
 WASD or the arrow keys, or select a destination with a left mouse click or
@@ -122,14 +123,29 @@ language (Hungarian, English or German).
 The typed game bridge synchronizes that preference into the scene without a
 direct dependency on the store. Game-to-store events are still planned.
 If WebGL is unavailable, the game displays an error in Hungarian, German or
-English according to browser language preferences. Other startup and scene
-errors, and an in-game language selector, are not yet handled.
+English according to browser language preferences. Missing/invalid configuration,
+level data, and artwork also show explicit localized errors. Other scene errors
+and an in-game language selector are not yet handled.
+
+Both the test room and mission load through the shared
+[`loadValidatedJson`](./src/game/loadValidatedJson.ts) helper, with cancellation
+and `cache: 'no-store'`. Invalid data never creates a Phaser game; no built-in
+fallback substitutes for a failed request. The test room JSON owns its spawn,
+rectangles, and circles, with strict bounds and unobstructed-spawn validation.
+The shared [`geometry schemas`](./src/types/roomGeometry.ts) and
+[`mission schema`](./src/types/mission.ts) are available to a future editor.
+The virtual viewport and rendering styles remain code-owned. Deploy the whole
+`levels/` directory alongside `index.html`, `assets/`, and `game-config.json`.
+Reload after editing a deployed level file. Mission content and normalized
+definition signatures are unchanged, so this refactor does not invalidate saves.
 
 **First mission slice:** choose **Start mission** to load the validated
 [`public/levels/first-mission.json`](./public/levels/first-mission.json).
 The drawn keys are ordinary keys; approach one to collect it, then approach
 the gate to consume its matching key and enter the next room. The opened
 connection stays open in both directions, and collected keys do not respawn.
+Every key references a door or exit in its own room; cross-room keys are not
+supported.
 The lever switches turn on lasting room lighting when approached.
 The scroll is a required relic; the potion is optional treasure, with a chest
 available as an alternative appearance. In the second room, collect the scroll,
@@ -250,19 +266,23 @@ flashlight setting, and the fixed-aspect canvas at desktop and mobile viewport
 sizes. Movement tests read the rendered explorer at native canvas resolution,
 accounting for its asymmetric artwork independently of CSS scaling, and
 synchronize keyboard release with game frames.
-The GitHub Actions workflow runs the same gate; its first remote run is
-still pending. It runs on pushes, pull requests, or manual dispatch. After a
+The WebGL smoke test waits for the scene HUD, then samples native canvas pixels
+in a render-aligned animation frame rather than polling asynchronous PNG
+screenshots. It still requires more than ten sampled colors and no runtime errors.
+The GitHub Actions workflow runs the same gate
+on pushes, pull requests, or manual dispatch. After a
 successful push to `main`, it retains the verified `dist/` as the
 `verified-frontend` artifact for seven days. It does not deploy automatically.
 
 ### Deploying under a subdirectory
 
 Run `pnpm build` and upload the **contents** of `dist/` to the desired directory
-on the web server, including `index.html`, `assets/`, and `game-config.json`.
+on the web server, including `index.html`, `assets/`, the complete `levels/`
+directory, and `game-config.json`.
 Open that directory's URL with a trailing slash (for example,
 `https://example.com/sketchplorer/`). Vite generates relative asset URLs, and
 the game loads its configuration from the same directory. Check that the page,
-JavaScript, CSS, and configuration all load successfully in the browser's
+JavaScript, CSS, configuration, and level JSON all load successfully in the browser's
 Network panel. This assumes a static server serving `index.html` for a directory;
 future client-side routes would need their own server and base-path setup.
 
